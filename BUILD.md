@@ -15,14 +15,14 @@ python --version
 python build_exe.py
 ```
 
-Alternatively use `Build_EXE.cmd` with that Python version installed. The script creates an isolated venv, installs the pinned build dependencies from PyPI, runs unit tests and both GUI self-tests, packages two independent single-file x64 Windows GUI EXEs without UPX compression, checks both PE headers and runs each EXE with `--self-test`. GitHub Actions also executes browser-state tests using Node.js. Publication requires success at each stage. The actual game is not required for these tests.
+Alternatively use `Build_EXE.cmd` with that Python version installed. The script creates an isolated venv, installs the pinned build dependencies from PyPI, runs unit tests and both GUI self-tests, packages two independent single-file x64 Windows GUI EXEs without UPX compression, checks both PE headers and runs each EXE with `--self-test`. GitHub Actions also executes browser-state tests using Node.js, plus a real headless Chromium/Edge test for transparent screenshot pixels. Publication requires success at each stage. The actual game is not required for these tests.
 
 Output:
 - `Fertig\Metro_Moral_Tracker.exe`
 - `Fertig\Metro_Moral_Tracker_Steam_Overlay.exe`
 - `Fertig\SHA256SUMS.txt` (one entry per EXE)
 
-The overlay EXE bundles the local HTML, CSS and JavaScript. The desktop EXE has no overlay web assets or web server entry point.
+The overlay EXE bundles both Steam and transparent webcam HTML, CSS and JavaScript. The desktop EXE has no overlay web assets or web server entry point.
 
 For source-only checks:
 ```powershell
@@ -30,9 +30,10 @@ python -m unittest discover -v
 python live_tracker.py --self-test
 python steam_overlay.py --self-test
 node --test test_overlay_browser.js # optional, with Node.js installed
+node --test test_webcam_chromium.js # Node 22+ and installed Edge/Chrome (or CHROMIUM_EXE)
 ```
 
-The GUI self-test checks embedded data and measures task layout at all three target presets for all 30 chapters (90 combinations), and verifies that changing UI scale leaves the tracker state unchanged. The Steam overlay self-test starts its local server on a temporary port, checks bundled browser assets and requests derived sample data, spoiler status and clearing during a transition. These tests do not replace live testing against a supported game installation.
+The GUI self-test checks embedded data and measures task layout at all three target presets for all 30 chapters (90 combinations), and verifies that changing UI scale leaves the tracker state unchanged. The Steam overlay self-test starts its local server on a temporary port, checks bundled Steam and webcam browser assets and requests derived sample data, spoiler status, webcam URL settings and clearing during a transition. The real browser test checks custom styles, live changes and transparent/unclipped text at 640 × 128. These tests do not replace live testing against a supported game installation.
 
 ## Native in-game DLL build
 

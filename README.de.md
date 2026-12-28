@@ -7,7 +7,7 @@ Vier eigenständige Windows-Downloads für die Hauptkampagne von **Metro: Last L
 | Datei | Verwendung | Lokaler Webserver |
 | --- | --- | --- |
 | `Metro_Moral_Tracker.exe` | Normaler Tracker, z. B. auf dem zweiten Monitor | Nein |
-| `Metro_Moral_Tracker_Steam_Overlay.exe` | Angeheftetes Steam-Browserfenster im Spiel | Ja, nur auf diesem PC |
+| `Metro_Moral_Tracker_Steam_Overlay.exe` | Angeheftetes Steam-Browserfenster oder transparente OBS-Webcam-Anzeige | Ja, nur auf diesem PC |
 | `Metro_Moral_Tracker_Ingame_DE.zip` | Native DirectX-11-Ingame-Mod (Deutsch) | Nein |
 | `Metro_Moral_Tracker_Ingame_EN.zip` | Native DirectX-11-Ingame-Mod (Englisch) | Nein |
 
@@ -37,6 +37,16 @@ Die deutsche Fassung wurde mit der FOV-Mod v1.2 gemeinsam getestet. Beide Sprach
 6. Zum Beenden das Startfenster schließen; der lokale Server wird beendet.
 
 Steam-Overlay muss für das Spiel aktiviert und Port 8765 frei sein. Diese Variante nutzt automatische Kapitelerkennung und ein responsives Browserlayout (keine manuelle Kapitelauswahl, Ereignis-/Kapitelübersicht oder Desktop-Skalierungsoptionen). Der angeheftete Steam-Browser wurde mit dem Prototyp im exklusiven Vollbild erfolgreich getestet; der integrierte Tracker benötigt noch einen Live-Spieltest.
+
+## OBS – kompakter Webcam-Zähler
+
+1. Die aktuelle `Metro_Moral_Tracker_Steam_Overlay.exe` starten und geöffnet lassen.
+2. Unter **OBS-WEBCAM** Schriftfarbe, Schriftgröße (16–160 px), optional „Erhalten“ und die schwarze Kontur einstellen.
+3. **OBS-URL kopieren** anklicken. Ohne Anpassung geht auch `http://127.0.0.1:8765/webcam`.
+4. In OBS Studio eine **Browser-Quelle** hinzufügen, die kopierte URL einfügen und als Ausgangsgröße **640 × 128** einstellen. „Lokale Datei“ muss deaktiviert sein; kein eigenes CSS nötig.
+5. Die Quelle über der Webcam platzieren und in der Szene positionieren bzw. skalieren. Bei einer größeren Schrift ggf. die Browser-Quellengröße erhöhen. Nach einer Designänderung die neu kopierte URL in OBS einfügen.
+
+Die Ansicht zeigt ausschließlich den live aktualisierten Nettopunktestand (erhaltene minus verlorene Punkte) und die Endingschwelle, z. B. **42 / 110** oder **Erhalten 42 / 110**. Kein Hintergrund, keine weiteren Daten oder Spoiler; die schwarze Textkontur ist abschaltbar. Ohne aktuelle Spieldaten wird **— / 110** statt eines alten oder falschen Punktestands angezeigt. Die URL speichert das Design unabhängig je Browser-Quelle in OBS, nicht in der EXE. Das normale Steam-Overlay unter `http://127.0.0.1:8765/` bleibt unverändert. Beide Ansichten können gleichzeitig geöffnet sein und verwenden denselben lokalen Tracker. Kein zusätzlicher Download oder separater Server nötig; funktioniert auf demselben PC wie die EXE.
 
 ## Anzeige – normaler Tracker
 

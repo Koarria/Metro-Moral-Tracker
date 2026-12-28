@@ -1,16 +1,18 @@
-"""Standalone Steam browser overlay. No Steam/game injection or external network."""
+"""Standalone Steam and OBS browser overlays. No Steam/game injection or external network."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 import queue
+import re
 import struct
 import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, colorchooser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlencode
 
 # Reuse the exact same verified game reader and calculations as the desktop EXE.
 from live_tracker import SampleWorker, summarize, threshold_text, ENDING_THRESHOLD
@@ -26,7 +28,36 @@ RESOURCES = {
     '/': ('overlay.html', 'text/html; charset=utf-8'),
     '/overlay.css': ('overlay.css', 'text/css; charset=utf-8'),
     '/overlay.js': ('overlay.js', 'application/javascript; charset=utf-8'),
+    '/webcam': ('webcam.html', 'text/html; charset=utf-8'),
+    '/webcam.css': ('webcam.css', 'text/css; charset=utf-8'),
+    '/webcam.js': ('webcam.js', 'application/javascript; charset=utf-8'),
 }
+
+
+
+# URL settings belong to each OBS scene/source, not a global config file.
+WEBCAM_DEFAULT_COLOR = '#ffffff'
+WEBCAM_DEFAULT_SIZE = 52
+
+
+def webcam_url(base, color=WEBCAM_DEFAULT_COLOR, size=WEBCAM_DEFAULT_SIZE,
+               label=False, outline=True):
+    color = str(color).removeprefix('#').lower()
+    if not re.fullmatch(r'[0-9a-f]{6}', color):
+        color = WEBCAM_DEFAULT_COLOR[1:]
+    raw_size = str(size)
+    size = int(raw_size) if re.fullmatch(r'[0-9]{1,3}', raw_size) else WEBCAM_DEFAULT_SIZE
+    if not 16 <= size <= 160:
+        size = WEBCAM_DEFAULT_SIZE
+    query = urlencode({'color': color, 'size': size, 'label': int(bool(label)),
+                       'outline': int(bool(outline))})
+    return base.rstrip('/') + '/webcam?' + query
+
+
+def counter_snapshot(data):
+    # Minimal payload: no chapter, tasks, event IDs, or other spoilers.
+    return {'available': data['available'], 'score': data['score'],
+            'threshold': data['threshold']}
 
 
 def unavailable(message='Warte auf Metro: Last Light Redux …'):
@@ -102,8 +133,11 @@ class OverlayStore:
                 return unavailable('Warte auf aktuelle Spieldaten …')
             return self._data
 
-    def payload(self):
-        return json.dumps(self.snapshot(), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    def payload(self, *, counter=False):
+        data = self.snapshot()
+        if counter:
+            data = counter_snapshot(data)
+        return json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
 
 
 class OverlayServer(ThreadingHTTPServer):
@@ -156,11 +190,17 @@ class OverlayHandler(BaseHTTPRequestHandler):
         allowed = {f'{HOST}:{self.server.server_port}', f'localhost:{self.server.server_port}'}
         if self.headers.get('Host', '').lower() not in allowed:
             self.respond(403, b'Forbidden', 'text/plain')
+        elif self.path.partition('?')[0] == '/webcam':
+            # Query parameters are interpreted and validated only by webcam.js.
+            body, mime = self.server.resources['/webcam']
+            self.respond(200, body, mime)
         elif self.path in self.server.resources:
             body, mime = self.server.resources[self.path]
             self.respond(200, body, mime)
         elif self.path == '/state':
             self.respond(200, self.server.store.payload(), 'application/json; charset=utf-8')
+        elif self.path == '/counter-state':
+            self.respond(200, self.server.store.payload(counter=True), 'application/json; charset=utf-8')
         elif self.path == '/favicon.ico':
             self.respond(204, b'', 'image/x-icon')
         else:
@@ -185,13 +225,13 @@ class OverlayApp:
                                               kwargs={'poll_interval': .1}, daemon=True)
         self.server_thread.start()
         self.closed = False
-        root.title('Metro – Steam Overlay')
+        root.title('Metro – Steam / OBS Overlay')
         root.configure(bg=self.BG)
         root.resizable(False, False)
         root.protocol('WM_DELETE_WINDOW', self.close)
         panel = tk.Frame(root, bg=self.PANEL, padx=16, pady=14)
         panel.pack(fill='both', expand=True, padx=12, pady=12)
-        tk.Label(panel, text='STEAM-OVERLAY AKTIV', font=('Segoe UI', 13, 'bold'),
+        tk.Label(panel, text='STEAM-OVERLAY', font=('Segoe UI', 13, 'bold'),
                  bg=self.PANEL, fg=self.GREEN).pack(anchor='w')
         tk.Label(panel, text='Im Spiel Shift + Tab drücken, Steam-Webbrowser öffnen\nund diese Adresse eingeben. Anschließend Fenster anheften.',
                  font=('Segoe UI', 10), bg=self.PANEL, fg=self.FG,
@@ -201,6 +241,49 @@ class OverlayApp:
         self.address = tk.StringVar(value=self.url)
         ttk.Entry(row, textvariable=self.address, state='readonly', width=27).pack(side='left', fill='x', expand=True)
         ttk.Button(row, text='Kopieren', command=self.copy_url).pack(side='left', padx=(6, 0))
+        # Dedicated OBS controls: no interaction with the captured webpage.
+        tk.Frame(panel, bg='#414a4b', height=1).pack(fill='x', pady=(14, 12))
+        tk.Label(panel, text='OBS-WEBCAM', font=('Segoe UI', 13, 'bold'),
+                 bg=self.PANEL, fg=self.GREEN).pack(anchor='w')
+        tk.Label(panel, text='Nur der Punktestand, ohne Hintergrund.\n'
+                             'In OBS als Browser-Quelle hinzufügen (z. B. 640 × 128).',
+                 font=('Segoe UI', 10), bg=self.PANEL, fg=self.FG,
+                 justify='left').pack(anchor='w', pady=(6, 8))
+        style_row = tk.Frame(panel, bg=self.PANEL)
+        style_row.pack(fill='x')
+        self.webcam_color = WEBCAM_DEFAULT_COLOR
+        self.webcam_swatch = tk.Label(style_row, bg=self.webcam_color, width=3,
+                                     relief='solid', borderwidth=1)
+        self.webcam_swatch.pack(side='left', padx=(0, 5))
+        ttk.Button(style_row, text='Schriftfarbe', command=self.choose_webcam_color).pack(side='left')
+        tk.Label(style_row, text='Größe (px)', bg=self.PANEL, fg=self.FG,
+                 font=('Segoe UI', 10)).pack(side='left', padx=(14, 5))
+        self.webcam_size = tk.StringVar(value=str(WEBCAM_DEFAULT_SIZE))
+        ttk.Spinbox(style_row, from_=16, to=160, increment=2, width=5,
+                    textvariable=self.webcam_size).pack(side='left')
+        options = tk.Frame(panel, bg=self.PANEL)
+        options.pack(fill='x', pady=(4, 4))
+        self.webcam_label = tk.BooleanVar(value=False)
+        self.webcam_outline = tk.BooleanVar(value=True)
+        for text, variable in [('„Erhalten“ anzeigen', self.webcam_label),
+                               ('Schwarze Kontur', self.webcam_outline)]:
+            tk.Checkbutton(options, text=text, variable=variable, bg=self.PANEL,
+                           fg=self.FG, activebackground=self.PANEL,
+                           activeforeground=self.FG, selectcolor=self.BG,
+                           highlightthickness=0, borderwidth=0,
+                           font=('Segoe UI', 10)).pack(side='left', padx=(0, 12))
+        self.webcam_address = tk.StringVar()
+        obs_row = tk.Frame(panel, bg=self.PANEL)
+        obs_row.pack(fill='x')
+        ttk.Entry(obs_row, textvariable=self.webcam_address, state='readonly',
+                  width=35).pack(side='left', fill='x', expand=True)
+        ttk.Button(obs_row, text='OBS-URL kopieren', command=self.copy_webcam_url).pack(side='left', padx=(6, 0))
+        for variable in (self.webcam_size, self.webcam_label, self.webcam_outline):
+            variable.trace_add('write', self.update_webcam_url)
+        self.update_webcam_url()
+        tk.Label(panel, text='Nach Design-Änderungen die neue URL in OBS einfügen.',
+                 font=('Segoe UI', 9), bg=self.PANEL, fg=self.MUTED,
+                 justify='left').pack(anchor='w', pady=(4, 0))
         self.game_status = tk.StringVar(value=self.store.snapshot()['message'])
         tk.Label(panel, textvariable=self.game_status, font=('Segoe UI', 10),
                  bg=self.PANEL, fg=self.MUTED, wraplength=355, justify='left').pack(anchor='w', pady=(10, 4))
@@ -215,6 +298,24 @@ class OverlayApp:
     def copy_url(self):
         self.root.clipboard_clear()
         self.root.clipboard_append(self.url)
+
+    def update_webcam_url(self, *_):
+        self.webcam_address.set(webcam_url(
+            self.url, self.webcam_color, self.webcam_size.get(),
+            self.webcam_label.get(), self.webcam_outline.get()))
+
+    def choose_webcam_color(self):
+        _, color = colorchooser.askcolor(color=self.webcam_color, parent=self.root,
+                                        title='OBS-Schriftfarbe auswählen')
+        if color:
+            self.webcam_color = color
+            self.webcam_swatch.configure(bg=color)
+            self.update_webcam_url()
+
+    def copy_webcam_url(self):
+        self.update_webcam_url()
+        self.root.clipboard_clear()
+        self.root.clipboard_append(self.webcam_address.get())
 
     def drain(self):
         try:
@@ -253,17 +354,30 @@ def self_test():
         assert b'MORALPUNKTE' in get('')
         assert b'Spoiler' in get('overlay.js')
         assert b'background' in get('overlay.css')
+        assert b'id="counter"' in get('webcam?color=00ff00&size=72')
+        assert b'background: transparent' in get('webcam.css')
+        assert b'/counter-state' in get('webcam.js')
+        assert json.loads(get('counter-state')) == {'available': False, 'score': None, 'threshold': 110}
+        assert 'color=ffffff&size=52&label=0&outline=1' in app.webcam_address.get()
+        app.webcam_color = '#e0b047'
+        app.webcam_size.set('72')
+        app.webcam_label.set(True)
+        assert app.webcam_address.get().endswith('/webcam?color=e0b047&size=72&label=1&outline=1')
+        app.webcam_outline.set(False)
+        assert app.webcam_address.get().endswith('&outline=0')
         assert not json.loads(get('state'))['available']
         app.store.publish({'kind': 'sample', 'records': [
             {'comment': 'karma_l00_1_guitar_use', 'points': 1}],
             'level': {'chapter_id': 'l00_1'}})
         sample = json.loads(get('state'))
         assert sample['score'] == 1 and sample['chapter'] == 'Sparta'
+        assert json.loads(get('counter-state')) == {'available': True, 'score': 1, 'threshold': 110}
         assert any(t['status'] == 'done' and 'Gitarre' in t['hint'] for t in sample['tasks'])
         app.store.publish({'kind': 'unavailable', 'message': 'Levelwechsel'})
         assert not json.loads(get('state'))['available']
+        assert not json.loads(get('counter-state'))['available']
         if sys.stdout is not None:
-            print('Steam overlay self-test: local HTTP, live points, spoiler tasks and reset passed.', flush=True)
+            print('Steam/OBS overlay self-test: local HTTP, live points, spoiler tasks, reset and webcam settings passed.', flush=True)
     finally:
         if app:
             app.close()

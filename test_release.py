@@ -44,7 +44,7 @@ class ReleaseTests(unittest.TestCase):
             args=pyinstaller_args(base/'python.exe',stage,base,name=overlay[0],entry=overlay[1],extra_data=overlay[2])
             self.assertEqual(args[args.index('--name')+1],OVERLAY_NAME)
             self.assertEqual(Path(args[-1]),ROOT/'steam_overlay.py')
-            for name in ('chapter_catalog.json','moral_hints.json','overlay.html','overlay.css','overlay.js'):
+            for name in ('chapter_catalog.json','moral_hints.json','overlay.html','overlay.css','overlay.js','webcam.html','webcam.css','webcam.js'):
                 self.assertIn(str(ROOT/name)+':.',args)
             normal_args=pyinstaller_args(base/'python.exe',stage,base)
             for name in overlay[2]:

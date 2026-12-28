@@ -84,3 +84,60 @@ test('browser DOM updates score, marks tasks, hides on chapter change and reques
   assert.equal(el('spoilers').hidden,true);
   assert.equal(el('spoilerButton').disabled,true);
 });
+
+const {parseStyle, counterText} = require('./webcam.js');
+
+test('webcam URL customizes and validates color, size, label and outline', () => {
+  assert.deepEqual(parseStyle(''),{color:'#ffffff',size:52,label:false,outline:true});
+  assert.deepEqual(parseStyle('?color=ABCDEF&size=72&label=1&outline=0'),
+                   {color:'#abcdef',size:72,label:true,outline:false});
+  assert.equal(parseStyle('?color=%23ff0099').color,'#ff0099');
+  for(const color of ['red','123','ffffff;display:none','url(http://test)']) {
+    assert.equal(parseStyle('?color='+encodeURIComponent(color)).color,'#ffffff');
+  }
+  for(const size of ['0','15','161','1000','72px','Infinity','-5','1e2']) {
+    assert.equal(parseStyle('?size='+encodeURIComponent(size)).size,52);
+  }
+  assert.equal(parseStyle('?size=16').size,16);
+  assert.equal(parseStyle('?size=160').size,160);
+});
+
+test('webcam follows the net total, handles zero, negative, over-goal and unavailable scores', () => {
+  const style = parseStyle('');
+  assert.equal(counterText(null,style),'— / 110');
+  assert.equal(counterText({available:false,score:42,threshold:110},style),'— / 110');
+  assert.equal(counterText({available:true,score:null,threshold:110},style),'— / 110');
+  for(const score of [0,42,-5,110,147]) {
+    const snapshot={available:true,score,positive:190,threshold:110};
+    assert.equal(counterText(snapshot,style),score+' / 110');
+    assert.equal(counterText(snapshot,parseStyle('?label=1')),'Erhalten '+score+' / 110');
+  }
+});
+
+test('webcam page updates live, has no chapter spoilers, and clears stale values', async () => {
+  const vm=require('node:vm');
+  const fs=require('node:fs');
+  const styleVars={};
+  const classes=new Set();
+  const element={textContent:'',classList:{add:name=>classes.add(name)}};
+  let poll,next={available:true,score:29,threshold:110};
+  vm.runInNewContext(fs.readFileSync(require.resolve('./webcam.js'),'utf8'), {
+    window:{location:{search:'?color=00ff00&size=64&label=1&outline=0'}},
+    document:{
+      documentElement:{style:{setProperty:(name,value)=>styleVars[name]=value}},
+      getElementById:id=>{assert.equal(id,'counter');return element;}
+    },
+    URLSearchParams,AbortController,setTimeout,clearTimeout,
+    setInterval:fn=>{poll=fn;},
+    fetch:async(path)=>{assert.equal(path,'/counter-state');if(next===null)throw new Error('offline');return {ok:true,json:async()=>next};}
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(element.textContent,'Erhalten 29 / 110');
+  assert.deepEqual(styleVars,{'--counter-color':'#00ff00','--counter-size':'64px'});
+  assert.equal(classes.has('outline'),false);
+  assert.equal(classes.has('with-label'),true);
+  next={available:true,score:28,threshold:110};await poll();
+  assert.equal(element.textContent,'Erhalten 28 / 110');
+  next=null;await poll();
+  assert.equal(element.textContent,'Erhalten — / 110');
+});

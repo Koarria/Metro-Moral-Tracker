@@ -1,6 +1,6 @@
 # Metro Moral Tracker
 
-A desktop, Steam browser overlay or native in-game HUD companion for **Metro: Last Light Redux** on Windows. Track your moral points during the main campaign, see the current chapter's progress, and optionally reveal its moral-event checklist.
+A desktop, Steam/OBS browser overlay or native in-game HUD companion for **Metro: Last Light Redux** on Windows. Track your moral points during the main campaign, see the current chapter's progress, and optionally reveal its moral-event checklist.
 
 **[Download the latest Windows release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest)** · [Deutsche Anleitung](README.de.md) · [Build from source](BUILD.md)
 
@@ -14,14 +14,15 @@ A desktop, Steam browser overlay or native in-game HUD companion for **Metro: La
 - Optional spoiler checklist for the current chapter, with visual status for collected or negative events. Hidden at startup; choose whether to reveal or hide it on chapter changes.
 - Event details, chapter overview and always-on-top desktop mode. These are desktop-only features.
 - UI scaling presets: 1080p (100%), 1440p (133%), 2160p (200%) — in the desktop EXE.
-- Separate Steam browser overlay EXE with live points, automatic chapter recognition, forecast and optional chapter tasks. No code injection.
+- Separate Steam / OBS browser overlay EXE with live points, automatic chapter recognition, forecast and optional chapter tasks. No code injection.
+- OBS webcam counter: transparent text only, with customizable text color, size, optional label and outline.
 
 ## Choose one of four Windows downloads
 
 | Download | Intended use | Local web server |
 | --- | --- | --- |
 | `Metro_Moral_Tracker.exe` | Desktop / second monitor, all desktop features | No |
-| `Metro_Moral_Tracker_Steam_Overlay.exe` | Pinned Steam in-game browser window | Yes, loopback only |
+| `Metro_Moral_Tracker_Steam_Overlay.exe` | Pinned Steam browser window or transparent OBS webcam counter | Yes, loopback only |
 | `Metro_Moral_Tracker_Ingame_DE.zip` | Native DirectX 11 HUD (German) | No |
 | `Metro_Moral_Tracker_Ingame_EN.zip` | Native DirectX 11 HUD (English) | No |
 
@@ -50,6 +51,15 @@ Close Metro and extract either `Metro_Moral_Tracker_Ingame_DE.zip` or `Metro_Mor
 5. The window continuously updates while the EXE is running. Close the launcher when finished; the local web server stops with it.
 
 The Steam overlay must be enabled for the game. The port 8765 must be available. The separate overlay does not include the desktop's manual chapter selector, event/chapter overview or UI scaling presets; it uses automatic chapter detection and a responsive browser layout. The pinned-browser approach was confirmed in exclusive fullscreen with a prototype; the integrated version still needs a live-game test.
+
+### OBS webcam counter
+
+1. Run the latest `Metro_Moral_Tracker_Steam_Overlay.exe` and leave it running.
+2. In **OBS-WEBCAM**, choose text color (**Schriftfarbe**), text size (16–160 px), optional label (**„Erhalten“ anzeigen**) and optional black outline (**Schwarze Kontur**).
+3. Click **OBS-URL kopieren**, or use `http://127.0.0.1:8765/webcam` for the defaults.
+4. In OBS add a **Browser** source. Paste the URL, disable Local file, set a starting width of **640** and height of **128**, and place/scale the source above your webcam. Increase source dimensions if necessary for larger type. No custom CSS required. When changing the design, paste the newly generated URL into OBS.
+
+Only the live signed moral total (points gained minus points lost) and the 110-point threshold appear: **42 / 110**, or **Erhalten 42 / 110** with the optional German label. The background is fully transparent; no spoilers, controls or panels are rendered. If live data are unavailable, the source shows **— / 110** instead of stale data. The URL keeps each OBS source's style independently, so the design remains stored in OBS. The normal Steam page and webcam counter can run simultaneously from the same EXE/server on the same PC. No additional program or game modification required.
 
 The two external EXEs have a German interface and German task hints; the native in-game HUD is available in both German and English. Windows 11 x64 and the following Steam build are supported. Other releases, DLCs and game versions are not verified.
 

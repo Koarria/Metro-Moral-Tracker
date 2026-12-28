@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from chapters import CHAPTERS
 from moral_tasks import chapter_tasks
-from steam_overlay import OverlayStore, OverlayServer, live_snapshot, HOST, MAX_SAMPLE_AGE
+from steam_overlay import OverlayStore, OverlayServer, live_snapshot, webcam_url, HOST, MAX_SAMPLE_AGE
 
 
 def message(chapter, records=()):
@@ -25,6 +25,18 @@ class OverlayTests(unittest.TestCase):
         self.assertEqual((data['score'],data['positive'],data['negative']),(-1,1,2))
         self.assertEqual(data['forecast']['status'],'unknown')
         self.assertTrue(any(t['status']=='done' and 'Gitarre' in t['hint'] for t in data['tasks']))
+
+    def test_webcam_url_validation_and_defaults(self):
+        base = 'http://127.0.0.1:8765/'
+        self.assertEqual(webcam_url(base), base+'webcam?color=ffffff&size=52&label=0&outline=1')
+        self.assertEqual(webcam_url(base,'#AbCdEf','96',True,False),
+                         base+'webcam?color=abcdef&size=96&label=1&outline=0')
+        for bad in ('', 'red', '#123', '#123456&label=1', 'url(http://example.com)'):
+            self.assertIn('color=ffffff', webcam_url(base,bad))
+        for bad in ('', '-1', 15, 161, '52px', '1000', 'NaN'):
+            self.assertIn('size=52', webcam_url(base,size=bad))
+        self.assertIn('size=16', webcam_url(base,size=16))
+        self.assertIn('size=160', webcam_url(base,size=160))
 
     def test_all_chapters_have_exact_current_tasks(self):
         for chapter in CHAPTERS:
@@ -111,11 +123,37 @@ class HttpTests(unittest.TestCase):
         with urlopen(self.base+'/state',timeout=3) as r:
             self.assertEqual(json.load(r)['tasks'],[])
 
+    def test_webcam_resources_and_minimal_state(self):
+        for path,marker in (('/webcam',b'id="counter"'),
+                            ('/webcam?color=ff0000&size=72&label=1',b'id="counter"'),
+                            ('/webcam.css',b'background: transparent'),
+                            ('/webcam.js',b'/counter-state')):
+            with urlopen(self.base+path,timeout=3) as r:
+                self.assertEqual(r.status,200)
+                self.assertIn(marker,r.read())
+                self.assertEqual(r.headers['Cache-Control'],'no-store')
+                self.assertNotIn("'unsafe-inline'",r.headers['Content-Security-Policy'])
+        def get():
+            with urlopen(self.base+'/counter-state',timeout=3) as r:
+                return json.load(r)
+        self.assertEqual(get(),{'available':False,'score':None,'threshold':110})
+        self.store.publish(message('l00_1',[{'points':3,'comment':'other'},
+                                             {'points':-2,'comment':'other2'}]))
+        self.assertEqual(get(),{'available':True,'score':1,'threshold':110})
+        self.store.publish(message('l00_1',[{'points':-2,'comment':'other2'}]))
+        self.assertEqual(get(),{'available':True,'score':-2,'threshold':110})
+        self.store.publish(message('l00_1'))
+        self.assertEqual(get(),{'available':True,'score':0,'threshold':110})
+        with patch('steam_overlay.time.monotonic',return_value=time.monotonic()+MAX_SAMPLE_AGE+2):
+            self.assertEqual(get(),{'available':False,'score':None,'threshold':110})
+        self.store.publish({'kind':'unavailable','message':'Spiel beendet'})
+        self.assertEqual(get(),{'available':False,'score':None,'threshold':110})
+
     def test_host_check_and_no_directory_serving(self):
         with self.assertRaises(HTTPError) as err:
             urlopen(Request(self.base+'/state',headers={'Host':'external.invalid'}),timeout=3)
         self.assertEqual(err.exception.code,403)
-        for path in ('/VERSION','/../chapter_catalog.json','/moral_hints.json'):
+        for path in ('/VERSION','/../chapter_catalog.json','/moral_hints.json','/webcam/../VERSION','/webcam.css?bad=1'):
             with self.assertRaises(HTTPError) as err:
                 urlopen(self.base+path,timeout=3)
             self.assertEqual(err.exception.code,404)

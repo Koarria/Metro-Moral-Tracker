@@ -28,6 +28,10 @@ jobs:
           architecture: x64
       - name: Test browser spoiler state
         run: node --test test_overlay_browser.js
+      - name: Verify the transparent webcam in a real browser
+        env:
+          REQUIRE_CHROMIUM: '1'
+        run: node --test test_webcam_chromium.js
       - name: Build and test both standalone Windows executables
         run: python build_exe.py
       - name: Verify executable checksum and record source revision
