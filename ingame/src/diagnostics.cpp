@@ -5,6 +5,7 @@
 #include <cstdarg>
 #include <cwchar>
 #include <cstring>
+#include <iterator>
 
 namespace diag {
 namespace {
@@ -70,14 +71,14 @@ void start(HMODULE module,bool worker) noexcept {
         bool temp=false;
         if(n && n<32768) {
             auto* p=wcsrchr(path,L'\\');
-            if(p && static_cast<size_t>(p-path)+1+_countof(filename)<_countof(path)) {
-                wcscpy_s(p+1,_countof(path)-static_cast<size_t>(p+1-path),filename);
+            if(p && static_cast<size_t>(p-path)+1+std::size(filename)<std::size(path)) {
+                wcscpy_s(p+1,std::size(path)-static_cast<size_t>(p+1-path),filename);
                 file=open_path(path);
             }
         }
         if(file==INVALID_HANDLE_VALUE) {
             n=GetTempPathW(32768,path);
-            if(n && n+_countof(filename)<_countof(path)) {
+            if(n && n+std::size(filename)<std::size(path)) {
                 wcscat_s(path,filename);
                 file=open_path(path); temp=true;
             }
@@ -108,7 +109,7 @@ void note(const char* tag,std::uint64_t key,const char* fmt,...) noexcept {
     Slot* slot=nullptr;
     for(auto& s:slots) if(s.tag && s.key==key && std::strcmp(s.tag,tag)==0) { slot=&s; break; }
     if(slot && slot->hash==hash && now-slot->tick<2000) return;
-    if(!slot) { slot=&slots[nextSlot++%_countof(slots)]; }
+    if(!slot) { slot=&slots[nextSlot++%std::size(slots)]; }
     *slot={tag,key,hash,now};
     write_line(tag,message,now);
 }
