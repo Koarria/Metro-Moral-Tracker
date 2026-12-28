@@ -130,7 +130,8 @@ test('real Chromium: transparent pixels, colors, layout, live net points and sta
       await until(async()=>await evaluate('location.href === '+JSON.stringify(base+url)+' && document.getElementById("counter")?.textContent === '+JSON.stringify(expected)));
       const style=await evaluate('(()=>{const e=document.getElementById("counter"),s=getComputedStyle(e); return [s.color,s.fontSize,s.backgroundColor,document.body.children.length]})()');
       assert.equal(style[0],color);
-      assert.ok(Math.abs(parseFloat(style[1])-size)<.1,'Unexpected font size '+style[1]);
+      if(size!==null) assert.ok(Math.abs(parseFloat(style[1])-size)<.1,'Unexpected font size '+style[1]);
+      else assert.ok(parseFloat(style[1])>0&&parseFloat(style[1])<=96,'Unexpected fitted size '+style[1]);
       assert.equal(style[2],'rgba(0, 0, 0, 0)');
       // Only a single visible text element, no controls or task panel.
       assert.equal(style[3],1);
@@ -147,6 +148,24 @@ test('real Chromium: transparent pixels, colors, layout, live net points and sta
     await until(async()=>await evaluate('document.getElementById("counter").textContent === "Erhalten — / 110"'));
     sample={available:true,score:147,threshold:110};
     await check('/webcam?color=abcdef&size=160&label=1','Erhalten 147 / 110','rgb(171, 205, 239)',60.8);
+    const suffix='für das gute Ende & mehr';
+    const longSuffix='W'.repeat(64);
+    await check('/webcam?color=00ff99&size=100&label=1&suffix='+encodeURIComponent(suffix),
+                'Erhalten 147 / 110 '+suffix,'rgb(0, 255, 153)',null);
+    await check('/webcam?size=160&suffix='+encodeURIComponent(longSuffix),
+                '147 / 110 '+longSuffix,'rgb(255, 255, 255)',null);
+    const before=await evaluate('parseFloat(getComputedStyle(document.getElementById("counter")).fontSize)');
+    await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:128,deviceScaleFactor:1,mobile:false});
+    await until(async()=>await evaluate('parseFloat(getComputedStyle(document.getElementById("counter")).fontSize) < '+before));
+    sample={available:true,score:-123,threshold:110};
+    await until(async()=>await evaluate('document.getElementById("counter").textContent === '+JSON.stringify('-123 / 110 '+longSuffix)));
+    const resized=rgbaPngBounds((await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false})).data);
+    assert.equal(resized.w,320);
+    assert.ok(resized.left>0&&resized.right<319&&resized.top>0&&resized.bottom<127,'Resized text clipped: '+JSON.stringify(resized));
+    await cdp('Emulation.setDeviceMetricsOverride',{width:640,height:128,deviceScaleFactor:1,mobile:false});
+    const literal='<b>Good & Ending</b>';
+    await check('/webcam?suffix='+encodeURIComponent(literal),'-123 / 110 '+literal,'rgb(255, 255, 255)',null);
+    assert.equal(await evaluate('document.getElementById("counter").children.length'),0);
     assert.deepEqual(exceptions,[]);
     console.log('Verified transparent PNG pixels, unclipped text and customized styles in a real browser.');
   }finally{

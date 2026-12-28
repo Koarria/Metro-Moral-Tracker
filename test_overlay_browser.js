@@ -88,9 +88,9 @@ test('browser DOM updates score, marks tasks, hides on chapter change and reques
 const {parseStyle, counterText} = require('./webcam.js');
 
 test('webcam URL customizes and validates color, size, label and outline', () => {
-  assert.deepEqual(parseStyle(''),{color:'#ffffff',size:52,label:false,outline:true});
+  assert.deepEqual(parseStyle(''),{color:'#ffffff',size:52,label:false,outline:true,suffix:''});
   assert.deepEqual(parseStyle('?color=ABCDEF&size=72&label=1&outline=0'),
-                   {color:'#abcdef',size:72,label:true,outline:false});
+                   {color:'#abcdef',size:72,label:true,outline:false,suffix:''});
   assert.equal(parseStyle('?color=%23ff0099').color,'#ff0099');
   for(const color of ['red','123','ffffff;display:none','url(http://test)']) {
     assert.equal(parseStyle('?color='+encodeURIComponent(color)).color,'#ffffff');
@@ -100,6 +100,25 @@ test('webcam URL customizes and validates color, size, label and outline', () =>
   }
   assert.equal(parseStyle('?size=16').size,16);
   assert.equal(parseStyle('?size=160').size,160);
+});
+
+test('webcam suffix supports Unicode, literal text and independent URLs', () => {
+  const snapshot = {available:true,score:42,threshold:110};
+  const parse = text => parseStyle('?suffix='+encodeURIComponent(text));
+  assert.equal(parse('  für\n das gute Ende  & + # ? / <b> 🎉  ').suffix,
+               'für das gute Ende & + # ? / <b> 🎉');
+  assert.equal(parse('🎉'.repeat(65)).suffix,'🎉'.repeat(64));
+  assert.equal(parse('a'.repeat(63)+' bc').suffix,'a'.repeat(63));
+  assert.equal(parse('\u0000\t  ').suffix,'');
+  assert.equal(parse('text&label=1').label,false);
+  assert.equal(counterText(snapshot,parse('für das gute Ende')),'42 / 110 für das gute Ende');
+  const label = parseStyle('?label=1&suffix=Good+Ending');
+  assert.equal(counterText(snapshot,label),'Erhalten 42 / 110 Good Ending');
+  assert.equal(counterText({available:true,score:-5,threshold:110},label),'Erhalten -5 / 110 Good Ending');
+  assert.equal(counterText(null,label),'Erhalten — / 110 Good Ending');
+  assert.equal(counterText(snapshot,parse('<img src=x onerror=alert(1)>')),'42 / 110 <img src=x onerror=alert(1)>');
+  assert.equal(counterText(snapshot,parse('')),'42 / 110');
+  assert.equal(counterText(snapshot,parseStyle('')),'42 / 110');
 });
 
 test('webcam follows the net total, handles zero, negative, over-goal and unavailable scores', () => {

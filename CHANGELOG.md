@@ -1,6 +1,13 @@
-# Metro Moral Tracker 1.5.1
+# Metro Moral Tracker 1.5.2
 
-## Browser Overlay – renamed
+## OBS webcam – custom suffix text
+
+- New optional **Zusatztext** field (up to 64 characters) after the live counter. Example: **Erhalten 42 / 110 für das gute Ende**.
+- The suffix uses the selected color and outline. The text automatically scales down to fit on one line.
+- Existing OBS URLs work unchanged; leaving the field empty preserves the previous display. Each OBS source stores its own suffix in its URL.
+- The normal tracker and both in-game mods are unchanged.
+
+## Browser Overlay – renamed in 1.5.1
 
 - The former `Metro_Moral_Tracker_Steam_Overlay.exe` is now `Metro_Moral_Tracker_Browser_Overlay.exe`. Its window and browser page use the new name.
 - Open the full tracker in any local web browser at `http://127.0.0.1:8765/`; it can also be opened and pinned in Steam's in-game web browser (Shift + Tab).
@@ -11,7 +18,7 @@
 
 The Browser Overlay EXE now offers a second lightweight web page designed for placement above a webcam in OBS Studio. The original full tracker remains available.
 
-- Displays only the live signed moral total and ending threshold (e.g. 42 / 110), with optional German “Erhalten” label.
+- Displays the live signed moral total and ending threshold (e.g. 42 / 110), with optional German “Erhalten” label and, since 1.5.2, custom suffix text.
 - Fully transparent background; customizable font color and size, optional black outline.
 - Generate and copy the OBS URL directly from the overlay launcher. Design settings are stored in the URL (independent per OBS Browser source); no settings file or logs.
 - The compact counter uses only derived score/threshold data, never chapter hints. Unavailable data displays a dash rather than a stale score.

@@ -3,6 +3,7 @@ import threading
 import time
 import unittest
 from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen, Request
 from unittest.mock import patch
 
@@ -37,6 +38,19 @@ class OverlayTests(unittest.TestCase):
             self.assertIn('size=52', webcam_url(base,size=bad))
         self.assertIn('size=16', webcam_url(base,size=16))
         self.assertIn('size=160', webcam_url(base,size=160))
+
+    def test_webcam_suffix_roundtrip_and_limit(self):
+        base = 'http://127.0.0.1:8765/'
+        def params(suffix):
+            return parse_qs(urlsplit(webcam_url(base, suffix=suffix)).query)
+        self.assertNotIn('suffix', params('  \t\n '))
+        self.assertEqual(params('  für\n das gute Ende  & + # ? / <b> 🎉  ')['suffix'],
+                         ['für das gute Ende & + # ? / <b> 🎉'])
+        self.assertEqual(params('Ä' * 64 + 'X')['suffix'], ['Ä' * 64])
+        self.assertEqual(params('🎉' * 65)['suffix'], ['🎉' * 64])
+        self.assertEqual(params('a' * 63 + ' bc')['suffix'], ['a' * 63])
+        self.assertEqual(params('test&label=1')['label'], ['0'])
+        self.assertEqual(params('test&label=1')['suffix'], ['test&label=1'])
 
     def test_all_chapters_have_exact_current_tasks(self):
         for chapter in CHAPTERS:
@@ -126,6 +140,7 @@ class HttpTests(unittest.TestCase):
     def test_webcam_resources_and_minimal_state(self):
         for path,marker in (('/webcam',b'id="counter"'),
                             ('/webcam?color=ff0000&size=72&label=1',b'id="counter"'),
+                            ('/webcam?suffix=f%C3%BCr+das+gute+Ende',b'id="counter"'),
                             ('/webcam.css',b'background: transparent'),
                             ('/webcam.js',b'/counter-state')):
             with urlopen(self.base+path,timeout=3) as r:
