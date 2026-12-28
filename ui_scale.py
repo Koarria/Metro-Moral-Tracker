@@ -94,9 +94,13 @@ class UIScale:
         """
         parent = widget.master
         options = {name: widget.cget(name) for name in (
-            'font', 'state', 'textvariable', 'values', 'width',
+            'font', 'textvariable', 'values', 'width',
             'height', 'justify', 'exportselection', 'takefocus', 'style',
         )}
+        # Query the real ttk state flags rather than the legacy -state
+        # configuration value (which can be a Tcl object or be stale).
+        options['state'] = ('disabled' if widget.instate(('disabled',)) else
+                            'readonly' if widget.instate(('readonly',)) else 'normal')
         geometry = widget.pack_info()
         siblings = parent.pack_slaves()
         index = siblings.index(widget)

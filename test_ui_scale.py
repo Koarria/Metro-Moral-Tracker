@@ -76,6 +76,7 @@ class ScaleTests(unittest.TestCase):
                  'values':('A','B'),'width':15,'height':10,'justify':'left',
                  'exportselection':1,'takefocus':'ttk::takefocus','style':''}
         widget.cget.side_effect=options.__getitem__
+        widget.instate.side_effect=lambda flags: flags==('readonly',)
         geometry={'in':parent,'side':'left','fill':'x','expand':1,'padx':8}
         widget.pack_info.return_value=geometry.copy()
         parent.pack_slaves.return_value=[widget,sibling]

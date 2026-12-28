@@ -560,9 +560,9 @@ def self_test():
             assert app.chapter_combo.get()==expected[0]
             assert app.spoiler.mode_combo.get()==expected[1]
             assert app.scale_combo.get()==scale_label(percent)
-            assert app.main_chapter_combo.cget('state')=='disabled'
-            assert app.chapter_combo.cget('state')=='disabled'
-            assert app.scale_combo.cget('state')=='readonly'
+            assert app.main_chapter_combo.instate(('disabled',)), app.main_chapter_combo.state()
+            assert app.chapter_combo.instate(('disabled',)), app.chapter_combo.state()
+            assert app.scale_combo.instate(('readonly','!disabled')), app.scale_combo.state()
             assert not app.spoiler.visible
             if percent==100:
                 assert tuple(w.winfo_reqheight() for w in combos())==baseline
