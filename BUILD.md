@@ -50,6 +50,8 @@ ctest --test-dir ingame/build-en -C Release --output-on-failure
 python ingame/package_release.py --language EN
 ```
 
+The native suite includes a portable selection/retry test and a real DirectX 11 WARP test using Dear ImGui, a test window and software-rendered swap chains. It verifies actual pixels, render-target restoration, 1440p transitions, resizing, backend recreation and retry after initialization failure. It does not depend on Metro or a physical GPU, and cannot reproduce every game-specific driver/hook combination. Live verification remains separate.
+
 The packaging commands produce `ingame/dist/Metro_Moral_Tracker_Ingame_DE.zip` and `ingame/dist/Metro_Moral_Tracker_Ingame_EN.zip`, each with the tested language-specific DLL, INI, translated readme and three license texts. Packaging verifies the compiled DLL contains all 155 localized hint/note strings and none of the other language's. The joint release includes both ZIPs and both EXEs; all four are independently hashed and verified before publication.
 
 ## Verify the published downloads

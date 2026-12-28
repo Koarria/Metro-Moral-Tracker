@@ -1,4 +1,4 @@
-# Metro Moral Tracker – Ingame-Mod 1.1.0
+# Metro Moral Tracker – Ingame-Mod 1.1.1
 
 Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Redux** (Windows x64, DirectX 11). Kein zweites Programm und kein Steam-Browser erforderlich. Die beiden externen Tracker bleiben separat nutzbar. Eine eigenständige [englische Fassung](README.en.md) steht ebenfalls im gemeinsamen Release bereit.
 
@@ -13,6 +13,10 @@ Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Red
 Die Metro Reduxed FOV-Mod v1.2 für Last Light Redux wurde gemeinsam mit der Ingame-Mod erfolgreich getestet. Ihre Dateien bleiben unverändert. Andere Mods oder abweichende Spielversionen sind nicht verifiziert.
 
 Zum Deinstallieren Spiel schließen und nur die vom Tracker installierte DLL und INI entfernen. Falls eine frühere eigene Tracker-DLL gesichert wurde, kann diese wiederhergestellt werden.
+
+## Update 1.1.1
+
+Korrigiert die dauerhafte Bindung an die erste Swap Chain, die beim Wechsel vom Intro zum Spiel zum Verschwinden des HUDs führen kann. Die Mod kann eine neue Render-Oberfläche übernehmen und das Backend bei Geräte- oder Fensterwechsel erneut initialisieren. Die Skalierung verwendet die tatsächliche Größe des Bildpuffers. Ein praktischer Test auf dem ursprünglich betroffenen System steht noch aus. Zum Update bei geschlossenem Spiel nur die eigene Tracker-DLL ersetzen; die INI behalten.
 
 ## Bedienung
 
@@ -55,7 +59,7 @@ Quellen und Zuordnungsgrenzen: [QUELLEN_UND_QA.md](QUELLEN_UND_QA.md) (Achtung S
 ## Lokaler Build
 
 Windows MSVC x64 (VS Community 2026, C++-Desktopentwicklung), CMake, Git und Internet zum Abruf der gepinnten Bibliotheken erforderlich.
-Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt fünf Testprogramme aus. GitHub Actions testet beide HUD-Sprachvarianten separat, baut alle Varianten und erstellt das gemeinsame Release samt SHA-256-Prüfsummen.
+Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt sieben Testprogramme aus, einschließlich echter DX11-WARP-Renderpuffer und Tests für Swap-Chain-Wechsel/erneute Initialisierung. GitHub Actions testet beide HUD-Sprachvarianten separat, baut alle Varianten und erstellt das gemeinsame Release samt SHA-256-Prüfsummen.
 
 Die M08-Entwicklungsversion wurde im Spiel einschließlich Moralpunktabgleich, Checkpoint-Neuladen, Kapitelwechsel, beiden Hotkeys, linker/rechter Ausrichtung und FOV-Mod bestätigt. Die Release-Bereinigung entfernt nur die Diagnose-Logging-Pfade; native Windows-Builds werden durch CI gebaut, der praktische Test der finalen DLL ist davon getrennt.
 

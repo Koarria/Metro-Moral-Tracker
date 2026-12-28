@@ -1,4 +1,4 @@
-# Metro Moral Tracker - In-game HUD (English)
+# Metro Moral Tracker - In-game HUD 1.1.1 (English)
 
 A standalone English in-game HUD for the main campaign of **Metro: Last Light Redux** on 64-bit Windows (DirectX 11). No separate tracker or Steam browser is needed.
 
@@ -15,6 +15,10 @@ Install **only one** language variant. The German and English versions have the 
 The German development version was tested with Metro Reduxed FOV v1.2 for Last Light Redux; this English edition uses the same rendering and input code. Do not modify the FOV mod's files. Other mods and game builds have not been verified.
 
 To uninstall, close Metro and remove only the tracker-installed DLL and INI (or restore your previous backed-up tracker DLL).
+
+## Update 1.1.1
+
+Fixes permanent binding to the initial swap chain, which could cause the HUD to disappear after the intro video. The overlay can reacquire a new surface, reinitialize on a device/window change and scale from actual back-buffer dimensions. A live test on the originally affected PC is still pending. Close Metro, replace only your tracker DLL and keep your INI.
 
 ## Controls
 

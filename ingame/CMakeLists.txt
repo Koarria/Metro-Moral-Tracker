@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MetroMoralTrackerIngame VERSION 1.1.0 LANGUAGES C CXX)
+project(MetroMoralTrackerIngame VERSION 1.1.1 LANGUAGES C CXX)
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Windows MSVC x64 required")
 endif()
@@ -46,13 +46,33 @@ target_include_directories(hotkey_tests PRIVATE src)
 target_compile_features(hotkey_tests PRIVATE cxx_std_17)
 target_compile_options(hotkey_tests PRIVATE /utf-8 /UNDEBUG)
 add_test(NAME hotkey_tests COMMAND hotkey_tests "${CMAKE_CURRENT_SOURCE_DIR}/MetroMoralTracker.ini")
+# Surface policy tests run without a game or graphics device.
+add_executable(render_surface_tests tests/render_surface.cpp)
+target_include_directories(render_surface_tests PRIVATE src)
+target_compile_features(render_surface_tests PRIVATE cxx_std_17)
+target_compile_options(render_surface_tests PRIVATE /utf-8 /UNDEBUG)
+add_test(NAME render_surface_tests COMMAND render_surface_tests)
+# Exercise the exact production draw/reinitialization path with real DX11 WARP
+# back buffers and Dear ImGui, on a CPU software device (no installed game).
+add_executable(renderer_dx11_tests tests/renderer_dx11.cpp src/renderer.cpp
+  ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
+  ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+  ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp)
+target_include_directories(renderer_dx11_tests PRIVATE src ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+target_compile_features(renderer_dx11_tests PRIVATE cxx_std_17)
+target_compile_definitions(renderer_dx11_tests PRIVATE NOMINMAX METRO_RENDERER_TEST)
+target_compile_options(renderer_dx11_tests PRIVATE /utf-8 /UNDEBUG /EHsc)
+target_link_libraries(renderer_dx11_tests PRIVATE minhook d3d11 d3d12 dxgi user32)
+add_test(NAME renderer_dx11_tests COMMAND renderer_dx11_tests)
+set_tests_properties(renderer_dx11_tests PROPERTIES TIMEOUT 90)
+
 # Put the template next to the DLL for easy installation.
 add_custom_command(TARGET dinput8 POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/MetroMoralTracker.ini" "$<TARGET_FILE_DIR:dinput8>/MetroMoralTracker.ini")
 
 # All code that consumes the localized catalog must see the same language.
 if(METRO_HUD_ENGLISH)
-  foreach(target dinput8 event_tests layout_tests hud_tests forecast_tests hotkey_tests)
+  foreach(target dinput8 event_tests layout_tests hud_tests forecast_tests hotkey_tests renderer_dx11_tests)
     target_compile_definitions(${target} PRIVATE METRO_HUD_ENGLISH=1)
   endforeach()
 endif()
