@@ -1,6 +1,6 @@
 # Metro Moral Tracker
 
-A desktop, Steam/OBS browser overlay or native in-game HUD companion for **Metro: Last Light Redux** on Windows. Track your moral points during the main campaign, see the current chapter's progress, and optionally reveal its moral-event checklist.
+A desktop, browser overlay or native in-game HUD companion for **Metro: Last Light Redux** on Windows. Track your moral points during the main campaign, see the current chapter's progress, and optionally reveal its moral-event checklist.
 
 **[Download the latest Windows release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest)** · [Deutsche Anleitung](README.de.md) · [Build from source](BUILD.md)
 
@@ -14,7 +14,7 @@ A desktop, Steam/OBS browser overlay or native in-game HUD companion for **Metro
 - Optional spoiler checklist for the current chapter, with visual status for collected or negative events. Hidden at startup; choose whether to reveal or hide it on chapter changes.
 - Event details, chapter overview and always-on-top desktop mode. These are desktop-only features.
 - UI scaling presets: 1080p (100%), 1440p (133%), 2160p (200%) — in the desktop EXE.
-- Separate Steam / OBS browser overlay EXE with live points, automatic chapter recognition, forecast and optional chapter tasks. No code injection.
+- Separate Browser Overlay EXE with live points, automatic chapter recognition, forecast and optional chapter tasks. No code injection.
 - OBS webcam counter: transparent text only, with customizable text color, size, optional label and outline.
 
 ## Choose one of four Windows downloads
@@ -22,7 +22,7 @@ A desktop, Steam/OBS browser overlay or native in-game HUD companion for **Metro
 | Download | Intended use | Local web server |
 | --- | --- | --- |
 | `Metro_Moral_Tracker.exe` | Desktop / second monitor, all desktop features | No |
-| `Metro_Moral_Tracker_Steam_Overlay.exe` | Pinned Steam browser window or transparent OBS webcam counter | Yes, loopback only |
+| `Metro_Moral_Tracker_Browser_Overlay.exe` | Web browser, pinned Steam in-game browser, or transparent OBS webcam counter | Yes, loopback only |
 | `Metro_Moral_Tracker_Ingame_DE.zip` | Native DirectX 11 HUD (German) | No |
 | `Metro_Moral_Tracker_Ingame_EN.zip` | Native DirectX 11 HUD (English) | No |
 
@@ -42,24 +42,24 @@ Close Metro and extract either `Metro_Moral_Tracker_Ingame_DE.zip` or `Metro_Mor
 4. Use **Oberfläche** to select the interface size. The preset applies immediately; 1080p is the startup default. The scaling multiplier is relative to the original interface and does not change Windows display settings.
 5. Use **Spoiler anzeigen** to reveal the current chapter's tasks, if desired. **Spoiler bei Kapitelwechsel** controls default visibility on chapter changes.
 
-### Steam overlay
+### Browser Overlay (regular browser or Steam in-game browser)
 
-1. Close the earlier overlay test server if it is still running. Start `Metro_Moral_Tracker_Steam_Overlay.exe`; leave its small launcher running (minimizing it is fine).
-2. Start Metro from Steam, load the main campaign and press **Shift + Tab** (default Steam overlay shortcut).
-3. Open the Steam overlay's web browser, enter `http://127.0.0.1:8765/` (copy it from the launcher), and pin the browser window. Adjust its size and opacity in the Steam overlay, then close the overlay to continue playing.
-4. To change spoiler visibility, reopen the Steam overlay and click **Spoiler anzeigen / ausblenden** on the tracker page. The dropdown controls whether tasks are automatically shown on chapter changes. Tasks start hidden when the page loads. Completed, partial and negative tasks are marked by color; expand the browser window for longer lists.
-5. The window continuously updates while the EXE is running. Close the launcher when finished; the local web server stops with it.
+1. Close any running older overlay EXE or test server. Start `Metro_Moral_Tracker_Browser_Overlay.exe`; leave its small launcher running (minimizing it is fine).
+2. Start Metro and load the main campaign. Open `http://127.0.0.1:8765/` (copy it from the launcher's **BROWSER-OVERLAY** section) in a regular web browser on the same PC. The Steam overlay is not required for this view.
+3. **Optional – use inside Steam:** In-game, press **Shift + Tab** (the default Steam overlay shortcut). Open the Steam overlay's web browser, enter the same URL, and pin the browser window. Adjust its size and opacity in the Steam overlay, then close the overlay to continue playing.
+4. To change spoiler visibility, click **Spoiler anzeigen / ausblenden** on the tracker page. The dropdown controls whether tasks are automatically shown on chapter changes. Tasks start hidden when the page loads. Completed, partial and negative tasks are marked by color; expand the window for longer lists.
+5. The page continuously updates while the EXE is running. Close the launcher when finished; the local web server stops with it.
 
-The Steam overlay must be enabled for the game. The port 8765 must be available. The separate overlay does not include the desktop's manual chapter selector, event/chapter overview or UI scaling presets; it uses automatic chapter detection and a responsive browser layout. The pinned-browser approach was confirmed in exclusive fullscreen with a prototype; the integrated version still needs a live-game test.
+The port 8765 must be available. The Steam overlay must be enabled only if using its in-game browser. The Browser Overlay does not include the desktop's manual chapter selector, event/chapter overview or UI scaling presets; it uses automatic chapter detection and a responsive layout. The pinned-browser approach was confirmed in exclusive fullscreen with a prototype; the integrated version still needs a live-game test.
 
 ### OBS webcam counter
 
-1. Run the latest `Metro_Moral_Tracker_Steam_Overlay.exe` and leave it running.
+1. Run the latest `Metro_Moral_Tracker_Browser_Overlay.exe` and leave it running.
 2. In **OBS-WEBCAM**, choose text color (**Schriftfarbe**), text size (16–160 px), optional label (**„Erhalten“ anzeigen**) and optional black outline (**Schwarze Kontur**).
 3. Click **OBS-URL kopieren**, or use `http://127.0.0.1:8765/webcam` for the defaults.
 4. In OBS add a **Browser** source. Paste the URL, disable Local file, set a starting width of **640** and height of **128**, and place/scale the source above your webcam. Increase source dimensions if necessary for larger type. No custom CSS required. When changing the design, paste the newly generated URL into OBS.
 
-Only the live signed moral total (points gained minus points lost) and the 110-point threshold appear: **42 / 110**, or **Erhalten 42 / 110** with the optional German label. The background is fully transparent; no spoilers, controls or panels are rendered. If live data are unavailable, the source shows **— / 110** instead of stale data. The URL keeps each OBS source's style independently, so the design remains stored in OBS. The normal Steam page and webcam counter can run simultaneously from the same EXE/server on the same PC. No additional program or game modification required.
+Only the live signed moral total (points gained minus points lost) and the 110-point threshold appear: **42 / 110**, or **Erhalten 42 / 110** with the optional German label. The background is fully transparent; no spoilers, controls or panels are rendered. If live data are unavailable, the source shows **— / 110** instead of stale data. The URL keeps each OBS source's style independently, so the design remains stored in OBS. The full browser page and webcam counter can run simultaneously from the same EXE/server on the same PC. No additional program or game modification required.
 
 The two external EXEs have a German interface and German task hints; the native in-game HUD is available in both German and English. Windows 11 x64 and the following Steam build are supported. Other releases, DLCs and game versions are not verified.
 
@@ -73,7 +73,7 @@ The ending threshold of **110** was derived from the verified game's ending chec
 
 ## Privacy and security
 
-The two EXE variants run externally, request only process query/read rights (`0x0410`), and use Windows read-only process APIs. They do not write game memory, inject code or alter saves. The desktop EXE does not use the network at runtime. The Steam overlay EXE hosts its own page and derived tracker state at `127.0.0.1:8765` only; no LAN listener, external network requests, telemetry or raw game-memory dumps. The local page is not password-protected and is accessible to other applications on the same PC. No Steam account credentials are requested. It does not create tracker log files or persist spoiler/UI scaling preferences. The single-file Windows EXE temporarily extracts its bundled Python runtime. It is not digitally signed; do not disable security protections to run it.
+The two EXE variants run externally, request only process query/read rights (`0x0410`), and use Windows read-only process APIs. They do not write game memory, inject code or alter saves. The desktop EXE does not use the network at runtime. The Browser Overlay EXE hosts its own page and derived tracker state at `127.0.0.1:8765` only; no LAN listener, external network requests, telemetry or raw game-memory dumps. The local page is not password-protected and is accessible to other applications on the same PC. No Steam account credentials are requested. It does not create tracker log files or persist spoiler/UI scaling preferences. The single-file Windows EXE temporarily extracts its bundled Python runtime. It is not digitally signed; do not disable security protections to run it.
 
 The in-game option is a DirectInput8 proxy DLL loaded by the game and uses render hooks; the moral data are read-only, with no save modification, network traffic, telemetry or tracker log files. It only creates its INI if missing. The DLL is unsigned.
 

@@ -12,7 +12,7 @@ import venv
 
 ROOT=Path(__file__).resolve().parent
 NAME='Metro_Moral_Tracker'
-OVERLAY_NAME='Metro_Moral_Tracker_Steam_Overlay'
+OVERLAY_NAME='Metro_Moral_Tracker_Browser_Overlay'
 TARGETS=((NAME,'live_tracker.py',()),
          (OVERLAY_NAME,'steam_overlay.py',('overlay.html','overlay.css','overlay.js','webcam.html','webcam.css','webcam.js')))
 

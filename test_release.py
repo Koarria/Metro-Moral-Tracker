@@ -42,6 +42,7 @@ class ReleaseTests(unittest.TestCase):
             base=stage=Path(d)
             normal,overlay=TARGETS
             args=pyinstaller_args(base/'python.exe',stage,base,name=overlay[0],entry=overlay[1],extra_data=overlay[2])
+            self.assertEqual(OVERLAY_NAME,'Metro_Moral_Tracker_Browser_Overlay')
             self.assertEqual(args[args.index('--name')+1],OVERLAY_NAME)
             self.assertEqual(Path(args[-1]),ROOT/'steam_overlay.py')
             for name in ('chapter_catalog.json','moral_hints.json','overlay.html','overlay.css','overlay.js','webcam.html','webcam.css','webcam.js'):

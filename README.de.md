@@ -7,7 +7,7 @@ Vier eigenständige Windows-Downloads für die Hauptkampagne von **Metro: Last L
 | Datei | Verwendung | Lokaler Webserver |
 | --- | --- | --- |
 | `Metro_Moral_Tracker.exe` | Normaler Tracker, z. B. auf dem zweiten Monitor | Nein |
-| `Metro_Moral_Tracker_Steam_Overlay.exe` | Angeheftetes Steam-Browserfenster oder transparente OBS-Webcam-Anzeige | Ja, nur auf diesem PC |
+| `Metro_Moral_Tracker_Browser_Overlay.exe` | Webbrowser, angehefteter Steam-Ingame-Browser oder transparente OBS-Webcam-Anzeige | Ja, nur auf diesem PC |
 | `Metro_Moral_Tracker_Ingame_DE.zip` | Native DirectX-11-Ingame-Mod (Deutsch) | Nein |
 | `Metro_Moral_Tracker_Ingame_EN.zip` | Native DirectX-11-Ingame-Mod (Englisch) | Nein |
 
@@ -27,26 +27,25 @@ Die deutsche Fassung wurde mit der FOV-Mod v1.2 gemeinsam getestet. Beide Sprach
 2. Die EXE starten. Kein Python, kein Installer, keine Kopie in den Spielordner nötig.
 3. Das unterstützte Steam-Spiel starten und einen Spielstand der Hauptkampagne laden. Der Tracker findet den laufenden Prozess automatisch.
 
-## Start – Steam-Overlay
+## Start – Browser Overlay (Webbrowser oder Steam-Ingame-Browser)
 
-1. Einen ggf. laufenden früheren Overlay-Testserver beenden und `Metro_Moral_Tracker_Steam_Overlay.exe` starten. Das kleine Startfenster geöffnet lassen oder minimieren.
-2. Metro über Steam starten und einen Spielstand laden. **Umschalt + Tab** öffnet standardmäßig das Steam-Overlay.
-3. Den Steam-Webbrowser öffnen. Adresse `http://127.0.0.1:8765/` eingeben (im Startfenster kopierbar).
-4. Das Browserfenster anheften, Größe und Deckkraft im Steam-Overlay einstellen und das Steam-Overlay schließen.
-5. Der Punktestand aktualisiert sich weiter. Für die Spoiler-Aufgaben Steam-Overlay erneut öffnen und **Spoiler anzeigen / ausblenden** anklicken. Die Aufgaben werden bei Kapitelwechsel standardmäßig verborgen; optional **Anzeigen** auswählen. Beim Neuladen der Seite sind sie wieder standardmäßig verborgen. Erledigte, teilweise erledigte und negative Ereignisse sind farblich gekennzeichnet. Bei langen Listen das Browserfenster vergrößern.
-6. Zum Beenden das Startfenster schließen; der lokale Server wird beendet.
+1. Einen ggf. laufenden früheren Overlay-Server bzw. die alte EXE beenden und `Metro_Moral_Tracker_Browser_Overlay.exe` starten. Das kleine Startfenster geöffnet lassen oder minimieren.
+2. Metro starten und einen Spielstand laden. Die Adresse `http://127.0.0.1:8765/` im Abschnitt **BROWSER-OVERLAY** kopieren und in einem normalen Webbrowser auf demselben PC öffnen. Das Steam-Overlay wird dafür nicht benötigt.
+3. **Optional – direkt im Spiel über Steam:** **Umschalt + Tab** öffnet standardmäßig das Steam-Overlay. Dort den Webbrowser öffnen, dieselbe Adresse eingeben und das Browserfenster anheften. Größe und Deckkraft im Steam-Overlay einstellen und das Steam-Overlay schließen.
+4. Der Punktestand aktualisiert sich weiter. Für die Spoiler-Aufgaben **Spoiler anzeigen / ausblenden** anklicken. Die Aufgaben werden bei Kapitelwechsel standardmäßig verborgen; optional **Anzeigen** auswählen. Beim Neuladen sind sie wieder standardmäßig verborgen. Erledigte, teilweise erledigte und negative Ereignisse sind farblich gekennzeichnet.
+5. Zum Beenden das Startfenster schließen; der lokale Server wird beendet.
 
-Steam-Overlay muss für das Spiel aktiviert und Port 8765 frei sein. Diese Variante nutzt automatische Kapitelerkennung und ein responsives Browserlayout (keine manuelle Kapitelauswahl, Ereignis-/Kapitelübersicht oder Desktop-Skalierungsoptionen). Der angeheftete Steam-Browser wurde mit dem Prototyp im exklusiven Vollbild erfolgreich getestet; der integrierte Tracker benötigt noch einen Live-Spieltest.
+Port 8765 muss frei sein. Nur bei Nutzung des Steam-Ingame-Browsers muss das Steam-Overlay aktiviert sein. Diese Variante nutzt automatische Kapitelerkennung und ein responsives Browserlayout (keine manuelle Kapitelauswahl, Ereignis-/Kapitelübersicht oder Desktop-Skalierungsoptionen). Der angeheftete Steam-Browser wurde mit dem Prototyp im exklusiven Vollbild erfolgreich getestet; der integrierte Tracker benötigt noch einen Live-Spieltest.
 
 ## OBS – kompakter Webcam-Zähler
 
-1. Die aktuelle `Metro_Moral_Tracker_Steam_Overlay.exe` starten und geöffnet lassen.
+1. Die aktuelle `Metro_Moral_Tracker_Browser_Overlay.exe` starten und geöffnet lassen.
 2. Unter **OBS-WEBCAM** Schriftfarbe, Schriftgröße (16–160 px), optional „Erhalten“ und die schwarze Kontur einstellen.
 3. **OBS-URL kopieren** anklicken. Ohne Anpassung geht auch `http://127.0.0.1:8765/webcam`.
 4. In OBS Studio eine **Browser-Quelle** hinzufügen, die kopierte URL einfügen und als Ausgangsgröße **640 × 128** einstellen. „Lokale Datei“ muss deaktiviert sein; kein eigenes CSS nötig.
 5. Die Quelle über der Webcam platzieren und in der Szene positionieren bzw. skalieren. Bei einer größeren Schrift ggf. die Browser-Quellengröße erhöhen. Nach einer Designänderung die neu kopierte URL in OBS einfügen.
 
-Die Ansicht zeigt ausschließlich den live aktualisierten Nettopunktestand (erhaltene minus verlorene Punkte) und die Endingschwelle, z. B. **42 / 110** oder **Erhalten 42 / 110**. Kein Hintergrund, keine weiteren Daten oder Spoiler; die schwarze Textkontur ist abschaltbar. Ohne aktuelle Spieldaten wird **— / 110** statt eines alten oder falschen Punktestands angezeigt. Die URL speichert das Design unabhängig je Browser-Quelle in OBS, nicht in der EXE. Das normale Steam-Overlay unter `http://127.0.0.1:8765/` bleibt unverändert. Beide Ansichten können gleichzeitig geöffnet sein und verwenden denselben lokalen Tracker. Kein zusätzlicher Download oder separater Server nötig; funktioniert auf demselben PC wie die EXE.
+Die Ansicht zeigt ausschließlich den live aktualisierten Nettopunktestand (erhaltene minus verlorene Punkte) und die Endingschwelle, z. B. **42 / 110** oder **Erhalten 42 / 110**. Kein Hintergrund, keine weiteren Daten oder Spoiler; die schwarze Textkontur ist abschaltbar. Ohne aktuelle Spieldaten wird **— / 110** statt eines alten oder falschen Punktestands angezeigt. Die URL speichert das Design unabhängig je Browser-Quelle in OBS, nicht in der EXE. Die vollständige Browser-Ansicht unter `http://127.0.0.1:8765/` bleibt unverändert. Beide Ansichten können gleichzeitig geöffnet sein und verwenden denselben lokalen Tracker. Kein zusätzlicher Download oder separater Server nötig; funktioniert auf demselben PC wie die EXE.
 
 ## Anzeige – normaler Tracker
 

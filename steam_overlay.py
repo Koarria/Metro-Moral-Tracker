@@ -1,4 +1,4 @@
-"""Standalone Steam and OBS browser overlays. No Steam/game injection or external network."""
+"""Standalone browser overlay for desktop browsers, Steam and OBS. No game injection or external network."""
 from __future__ import annotations
 
 import json
@@ -225,15 +225,15 @@ class OverlayApp:
                                               kwargs={'poll_interval': .1}, daemon=True)
         self.server_thread.start()
         self.closed = False
-        root.title('Metro – Steam / OBS Overlay')
+        root.title('Metro – Browser Overlay')
         root.configure(bg=self.BG)
         root.resizable(False, False)
         root.protocol('WM_DELETE_WINDOW', self.close)
         panel = tk.Frame(root, bg=self.PANEL, padx=16, pady=14)
         panel.pack(fill='both', expand=True, padx=12, pady=12)
-        tk.Label(panel, text='STEAM-OVERLAY', font=('Segoe UI', 13, 'bold'),
+        tk.Label(panel, text='BROWSER-OVERLAY', font=('Segoe UI', 13, 'bold'),
                  bg=self.PANEL, fg=self.GREEN).pack(anchor='w')
-        tk.Label(panel, text='Im Spiel Shift + Tab drücken, Steam-Webbrowser öffnen\nund diese Adresse eingeben. Anschließend Fenster anheften.',
+        tk.Label(panel, text='Adresse im Webbrowser öffnen.\nIn Steam: Shift + Tab, Ingame-Browser öffnen und anheften.',
                  font=('Segoe UI', 10), bg=self.PANEL, fg=self.FG,
                  justify='left').pack(anchor='w', pady=(8, 8))
         row = tk.Frame(panel, bg=self.PANEL)
@@ -351,6 +351,8 @@ def self_test():
         def get(path):
             with urlopen(app.url + path, timeout=4) as response:
                 return response.read()
+        assert root.title() == 'Metro – Browser Overlay'
+        assert b'Metro Moral Tracker' in get('') and b'Browser Overlay' in get('')
         assert b'MORALPUNKTE' in get('')
         assert b'Spoiler' in get('overlay.js')
         assert b'background' in get('overlay.css')
@@ -377,7 +379,7 @@ def self_test():
         assert not json.loads(get('state'))['available']
         assert not json.loads(get('counter-state'))['available']
         if sys.stdout is not None:
-            print('Steam/OBS overlay self-test: local HTTP, live points, spoiler tasks, reset and webcam settings passed.', flush=True)
+            print('Browser overlay self-test: local HTTP, live points, spoiler tasks, reset and webcam settings passed.', flush=True)
     finally:
         if app:
             app.close()
@@ -393,7 +395,7 @@ def main():
         app = OverlayApp(root)
     except OSError as err:
         root.withdraw()
-        messagebox.showerror('Metro – Steam Overlay',
+        messagebox.showerror('Metro – Browser Overlay',
                              f'Lokaler Server nicht startbar.\n\nPort {PORT} muss frei sein. '
                              f'Bitte den Testserver bzw. eine andere Overlay-Instanz beenden.\n\n{err}', parent=root)
         root.destroy()

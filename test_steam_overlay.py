@@ -103,7 +103,7 @@ class HttpTests(unittest.TestCase):
 
     def test_local_binding_and_resources(self):
         self.assertEqual(self.server.server_address[0],HOST)
-        for path,marker in (('/',b'MORALPUNKTE'),('/overlay.css',b'.summary'),('/overlay.js',b'SpoilerVisibility')):
+        for path,marker in (('/',b'MORALPUNKTE'),('/',b'Browser Overlay'),('/overlay.css',b'.summary'),('/overlay.js',b'SpoilerVisibility')):
             with urlopen(self.base+path,timeout=3) as r:
                 self.assertEqual(r.status,200)
                 self.assertIn(marker,r.read())
