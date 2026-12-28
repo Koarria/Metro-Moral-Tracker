@@ -1,15 +1,24 @@
 # Metro Moral Tracker – Anleitung
 
-Zwei eigenständige Windows-Programmvarianten für die Hauptkampagne von **Metro: Last Light Redux**.
+Drei eigenständige Windows-Varianten für die Hauptkampagne von **Metro: Last Light Redux**.
 
-## Download: eine der beiden EXEs auswählen
+## Download: eine der drei Varianten auswählen
 
 | Datei | Verwendung | Lokaler Webserver |
 | --- | --- | --- |
 | `Metro_Moral_Tracker.exe` | Normaler Tracker, z. B. auf dem zweiten Monitor | Nein |
 | `Metro_Moral_Tracker_Steam_Overlay.exe` | Angeheftetes Steam-Browserfenster im Spiel | Ja, nur auf diesem PC |
+| `Metro_Moral_Tracker_Ingame.zip` | Native DirectX-11-Ingame-Mod | Nein |
 
-Beide EXEs enthalten Python. Es muss nur die gewünschte Variante gestartet werden.
+Beide EXEs enthalten Python. Die Ingame-Mod benötigt keine EXE. Alle drei Varianten befinden sich im selben [Release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest).
+
+## Start – native Ingame-Mod
+
+1. Spiel schließen, `Metro_Moral_Tracker_Ingame.zip` herunterladen und entpacken.
+2. `dinput8.dll` und `MetroMoralTracker.ini` neben `metro.exe` kopieren. Eine vorhandene eigene Tracker-INI behalten; keine fremde dinput8.dll überschreiben.
+3. Starten. **F9** zeigt die Kapitelaufgaben; **F10** schaltet das HUD um. Hotkeys und Position (links/rechts oben) sind in der INI frei wählbar.
+
+Die Mod wurde mit der FOV-Mod v1.2 gemeinsam getestet. Kein externer Tracker, keine Logdateien. [Ausführliche Anleitung, Kompatibilität und Einstellungen](ingame/README.md).
 
 ## Start – normaler Tracker
 
@@ -51,6 +60,6 @@ Die Auswahl gilt nur für die laufende Sitzung. Das Programm speichert keine Ein
 
 Unterstützt: Windows 11 x64, Hauptkampagne, verifizierter Steam-Build. Die Schwelle 110 wurde aus der Endprüfung des unterstützten Spiels ermittelt. Die Restprognose ist eine optimistische Obergrenze; bereits verpasste Aufgaben und zukünftige Minuspunkte können sie verringern. Nicht jede Guide-Zuordnung ist einzeln im Spiel bestätigt.
 
-Das Programm liest den Spielprozess ausschließlich; keine Speicheränderung, keine Code-Injektion, keine Änderungen an Spielständen. Der normale Tracker nutzt keinen Netzverkehr. Die Overlay-Variante stellt ausschließlich auf `127.0.0.1:8765` eine lokale Webseite mit abgeleiteten Tracker-Daten bereit (kein LAN-Zugriff, keine externen Anfragen, keine Telemetrie, keine Rohspeicherberichte). Die Seite ist ohne Passwort für andere Programme auf demselben PC erreichbar. Steam-Zugangsdaten werden nicht benötigt. Der EXE ist Python bereits beigefügt. Sie ist nicht digital signiert; Schutzfunktionen nicht deaktivieren.
+Die beiden externen EXEs lesen den Spielprozess ausschließlich; keine Speicheränderung, keine Code-Injektion, keine Änderungen an Spielständen. Die Ingame-Mod wird dagegen als Proxy-DLL geladen und nutzt Render-Hooks; moralische Daten und Spielstände liest sie nur, ohne Netzwerk oder Logdateien. Der normale Tracker nutzt keinen Netzverkehr. Die Overlay-Variante stellt ausschließlich auf `127.0.0.1:8765` eine lokale Webseite mit abgeleiteten Tracker-Daten bereit (kein LAN-Zugriff, keine externen Anfragen, keine Telemetrie, keine Rohspeicherberichte). Die Seite ist ohne Passwort für andere Programme auf demselben PC erreichbar. Steam-Zugangsdaten werden nicht benötigt. Der EXE ist Python bereits beigefügt. Sie ist nicht digital signiert; Schutzfunktionen nicht deaktivieren.
 
 [Quellcode und Build-Anleitung](BUILD.md) · [Quellen und QA](QUELLEN_UND_QA.md)

@@ -1,4 +1,4 @@
-name: Build and release Windows EXEs
+name: Build and release Windows variants
 
 on:
   push:
@@ -62,9 +62,48 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  build-ingame:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13.12'
+          architecture: x64
+      - name: Configure native x64 DLL
+        run: cmake -S ingame -B ingame/build -A x64
+      - name: Build native DLL and tests
+        run: cmake --build ingame/build --config Release
+      - name: Run C++ regression tests
+        run: ctest --test-dir ingame/build -C Release --output-on-failure
+      - name: Package native in-game HUD
+        run: python ingame/package_release.py
+      - name: Record native source revision and build settings
+        shell: pwsh
+        run: |
+          @(
+            "In-game source commit: $env:GITHUB_SHA"
+            "In-game workflow run: $env:GITHUB_RUN_ID"
+            "$(cmake --version | Select-Object -First 1)"
+            (Get-Content ingame/build/CMakeCache.txt | Where-Object { $_ -match '^CMAKE_GENERATOR(:|_PLATFORM:)' })
+            "MinHook v1.3.4; Dear ImGui v1.91.9b; MSVC x64 Release"
+          ) | Set-Content -Encoding utf8 ingame/dist/BUILD_INFO_INGAME.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Metro-Moral-Tracker-Ingame-Windows-x64
+          path: |
+            ingame/dist/Metro_Moral_Tracker_Ingame.zip
+            ingame/dist/SHA256-INGAME.txt
+            ingame/dist/BUILD_INFO_INGAME.txt
+          if-no-files-found: error
+          retention-days: 30
+
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    needs: [build, build-ingame]
     runs-on: windows-2025
     timeout-minutes: 10
     permissions:
@@ -77,6 +116,10 @@ jobs:
         with:
           name: Metro-Moral-Tracker-Windows-x64
           path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Metro-Moral-Tracker-Ingame-Windows-x64
+          path: native
       - name: Publish new version without replacing existing releases
         shell: pwsh
         env:
@@ -95,6 +138,14 @@ jobs:
             $actual = (Get-FileHash "release/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($actual -cne $expected) { throw "Checksum mismatch for $file" }
           }
+          $zip = "Metro_Moral_Tracker_Ingame.zip"
+          $nativeLines = @(Get-Content native/SHA256-INGAME.txt)
+          if ($nativeLines.Count -ne 1 -or $nativeLines[0] -notmatch '^[a-f0-9]{64}  Metro_Moral_Tracker_Ingame\.zip$') { throw "Invalid native checksum" }
+          $nativeHash = (Get-FileHash "native/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($nativeHash -cne ($nativeLines[0] -split '\s+')[0]) { throw "Native checksum mismatch" }
+          Copy-Item "native/$zip" release/
+          $nativeLines | Add-Content -Encoding ascii release/SHA256SUMS.txt
+          Get-Content native/BUILD_INFO_INGAME.txt | Add-Content -Encoding utf8 release/BUILD_INFO.txt
           gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName
           if ($LASTEXITCODE -eq 0) {
             Write-Host "Release already exists; not overwriting it."
@@ -104,5 +155,5 @@ jobs:
           $existing = git ls-remote --tags origin "refs/tags/$tag"
           if ($LASTEXITCODE -ne 0) { throw "Cannot inspect remote tag" }
           if ($existing) { throw "Tag already exists without a release; inspect manually." }
-          gh release create $tag release/Metro_Moral_Tracker.exe release/Metro_Moral_Tracker_Steam_Overlay.exe release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
+          gh release create $tag release/Metro_Moral_Tracker.exe release/Metro_Moral_Tracker_Steam_Overlay.exe release/Metro_Moral_Tracker_Ingame.zip release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }

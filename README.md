@@ -1,6 +1,6 @@
 # Metro Moral Tracker
 
-A read-only desktop or Steam browser overlay companion for **Metro: Last Light Redux** on Windows. Track your moral points during the main campaign, see the current chapter's progress, and optionally reveal its moral-event checklist.
+A desktop, Steam browser overlay or native in-game HUD companion for **Metro: Last Light Redux** on Windows. Track your moral points during the main campaign, see the current chapter's progress, and optionally reveal its moral-event checklist.
 
 **[Download the latest Windows release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest)** · [Deutsche Anleitung](README.de.md) · [Build from source](BUILD.md)
 
@@ -16,14 +16,21 @@ A read-only desktop or Steam browser overlay companion for **Metro: Last Light R
 - UI scaling presets: 1080p (100%), 1440p (133%), 2160p (200%) — in the desktop EXE.
 - Separate Steam browser overlay EXE with live points, automatic chapter recognition, forecast and optional chapter tasks. No code injection.
 
-## Choose one Windows executable
+## Choose one of three Windows downloads
 
 | Download | Intended use | Local web server |
 | --- | --- | --- |
 | `Metro_Moral_Tracker.exe` | Desktop / second monitor, all desktop features | No |
 | `Metro_Moral_Tracker_Steam_Overlay.exe` | Pinned Steam in-game browser window | Yes, loopback only |
+| `Metro_Moral_Tracker_Ingame.zip` | Native DirectX 11 HUD (new) | No |
 
-Both are standalone x64 Windows EXEs with Python bundled. Only the desired EXE needs to be downloaded or launched. No game files need to be changed.
+Both EXEs are standalone x64 Windows programs with Python bundled, requiring no game-directory installation. The separate in-game ZIP contains the DLL, INI, instructions and licenses. All three downloads are available in the same release.
+
+### Native in-game HUD
+
+Close Metro and extract `Metro_Moral_Tracker_Ingame.zip`. Copy `dinput8.dll` and `MetroMoralTracker.ini` next to `metro.exe`, preserving your existing personal tracker INI and never overwriting another mod's DLL. Start the game. **F9** toggles the optional task checklist; **F10** toggles the entire HUD. Both keys and top-left/top-right placement are configurable. The overlay is in German and draws directly in the DX11 game, without the Steam browser, a separate EXE or tracker logs. The tested FOV mod v1.2 remains compatible; other mods are not verified.
+
+[In-game installation, configuration, limitations and build instructions (German)](ingame/README.md).
 
 ### Desktop
 
@@ -55,9 +62,11 @@ The ending threshold of **110** was derived from the verified game's ending chec
 
 ## Privacy and security
 
-The tracker runs externally, requests only process query/read rights (`0x0410`), and uses Windows read-only process APIs. It does not write game memory, inject code or alter saves. The desktop EXE does not use the network at runtime. The Steam overlay EXE hosts its own page and derived tracker state at `127.0.0.1:8765` only; no LAN listener, external network requests, telemetry or raw game-memory dumps. The local page is not password-protected and is accessible to other applications on the same PC. No Steam account credentials are requested. It does not create tracker log files or persist spoiler/UI scaling preferences. The single-file Windows EXE temporarily extracts its bundled Python runtime. It is not digitally signed; do not disable security protections to run it.
+The two EXE variants run externally, request only process query/read rights (`0x0410`), and use Windows read-only process APIs. They do not write game memory, inject code or alter saves. The desktop EXE does not use the network at runtime. The Steam overlay EXE hosts its own page and derived tracker state at `127.0.0.1:8765` only; no LAN listener, external network requests, telemetry or raw game-memory dumps. The local page is not password-protected and is accessible to other applications on the same PC. No Steam account credentials are requested. It does not create tracker log files or persist spoiler/UI scaling preferences. The single-file Windows EXE temporarily extracts its bundled Python runtime. It is not digitally signed; do not disable security protections to run it.
 
-The release is built automatically on GitHub Actions, with automated tests, a separate frozen-EXE self-test for each variant, SHA-256 and source revision information. Verification instructions are in [BUILD.md](BUILD.md).
+The in-game option is a DirectInput8 proxy DLL loaded by the game and uses render hooks; the moral data are read-only, with no save modification, network traffic, telemetry or tracker log files. It only creates its INI if missing. The DLL is unsigned.
+
+The release is built automatically on GitHub Actions, with automated tests, frozen-EXE self-tests for the two EXE variants, C++ tests for the DLL, SHA-256 and source revision information. Verification instructions are in [BUILD.md](BUILD.md).
 
 ## Source availability
 
