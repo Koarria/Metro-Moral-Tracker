@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metro Moral Tracker – Steam Overlay</title>
+  <link rel="stylesheet" href="/overlay.css">
+  <script defer src="/overlay.js"></script>
+</head>
+<body>
+  <main>
+    <div class="summary">
+      <header>
+        <span class="eyebrow">MORALPUNKTE · HAUPTSPIEL</span>
+        <span id="status" role="status">Warte auf Tracker …</span>
+      </header>
+      <div class="score"><strong id="score">—</strong><span id="threshold">/ 110</span></div>
+      <div id="breakdown" class="muted">Kein aktueller Wert</div>
+      <progress id="progress" max="110" value="0" aria-label="Moralpunkte bis zur Schwelle"></progress>
+      <div id="ending" class="ending muted"></div>
+      <section class="chapter">
+        <h2 id="chapter">Warte auf Spiel …</h2>
+        <div id="chapterPoints" class="chapter-points">—</div>
+        <div id="forecast" class="muted"></div>
+        <div id="forecastNumbers" class="muted small"></div>
+      </section>
+      <div class="controls">
+        <button id="spoilerButton" type="button" disabled aria-expanded="false" aria-controls="spoilers">Spoiler anzeigen</button>
+        <label class="mode">Bei Kapitelwechsel
+          <select id="spoilerMode" aria-label="Spoiler bei Kapitelwechsel">
+            <option value="hide" selected>Ausblenden</option>
+            <option value="show">Anzeigen</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <section id="spoilers" class="spoilers" hidden>
+      <h2 id="taskHeader">Moral-Aufgaben</h2>
+      <p id="note" class="note" hidden></p>
+      <div id="tasks" class="tasks"></div>
+      <p class="note">Offen = noch nicht verbucht, ggf. verpasst. ≈ / ? = Hinweis unsicher.</p>
+    </section>
+  </main>
+</body>
+</html>

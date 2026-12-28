@@ -1,6 +1,6 @@
 # Moral-Aufgaben: Herkunft und Prüfstatus
 
-Stand: 28.12.2026, öffentliche Version 1.1.1 auf Basis der getesteten 1.0.0 / P22. Die Hinweise enthalten Kapitel-Spoiler.
+Stand: 28.12.2026, öffentliche Version 1.2.0 auf Basis der getesteten 1.0.0 / P22. Die Hinweise enthalten Kapitel-Spoiler.
 
 ## Spielinterne Basis
 
@@ -49,7 +49,7 @@ wurde der Hinweis qualifiziert.
 
 ## Prüfung
 
-- 72 automatisierte Tests für Kernfunktionen und Skalierung.
+- 82 automatisierte Python-Tests für Kernfunktionen, Skalierung und Overlay; zusätzlich fünf JavaScript-Tests zur Spoiler-Sichtbarkeit.
 - Vollständige 1:1-Abdeckung der 150 internen IDs, alle 30 Kapitel.
 - Doppelte Buchung, Teilfortschritt, falscher Punktwert, Minusereignis,
   Save-Rollback, unbekannte Karte und Kapitelwechsel getestet.
@@ -86,3 +86,10 @@ P22: Die Modusauswahl erfolgt rein im Arbeitsspeicher und startet immer
 auf Ausblenden. Die Kapitelerkennung aus P21 wurde vom Nutzer bestätigt.
 
 - Regressionstest: wiederholte Wechsel 200 % → 100 % am angezeigten Tk-Fenster, Dropdowns neu aufgebaut und Zeichengrenzen geprüft.
+
+## Steam-Overlay 1.2.0
+
+- Separate EXE mit demselben Lesemodul und derselben Punkteauswertung wie die Desktop-Version. Keine Änderungen an der Desktop-Oberfläche.
+- Nur lokale HTTP-Seite auf 127.0.0.1; getestete Host- und Pfadbeschränkungen, kein externer Zugriff durch den Server.
+- Automatische Abfragen, Kapitelwechsel, Spielstand-Rollback, fehlende Daten, aktuelle Kapitel-Aufgaben und Spoiler-Modi automatisiert geprüft.
+- Der Steam-Browser-Prototyp mit angeheftetem Fenster und laufender Anzeige wurde vom Nutzer im Spiel bestätigt. Die integrierte Variante muss noch live im Spiel geprüft werden.

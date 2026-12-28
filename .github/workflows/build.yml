@@ -1,4 +1,4 @@
-name: Build and release Windows EXE
+name: Build and release Windows EXEs
 
 on:
   push:
@@ -26,14 +26,23 @@ jobs:
         with:
           python-version: '3.13.12'
           architecture: x64
-      - name: Build and test source and frozen Windows executable
+      - name: Test browser spoiler state
+        run: node --test test_overlay_browser.js
+      - name: Build and test both standalone Windows executables
         run: python build_exe.py
       - name: Verify executable checksum and record source revision
         shell: pwsh
         run: |
-          $actual = (Get-FileHash Fertig/Metro_Moral_Tracker.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expected = ((Get-Content Fertig/SHA256SUMS.txt -Raw).Trim() -split '\s+')[0]
-          if ($actual -cne $expected) { throw "Checksum mismatch" }
+          $files = @("Metro_Moral_Tracker.exe", "Metro_Moral_Tracker_Steam_Overlay.exe")
+          $lines = Get-Content Fertig/SHA256SUMS.txt
+          if ($lines.Count -ne $files.Count) { throw "Wrong checksum count" }
+          foreach ($file in $files) {
+            $line = @($lines | Where-Object { $_ -match ('^[a-f0-9]{64}  ' + [regex]::Escape($file) + '$') })
+            if ($line.Count -ne 1) { throw "Checksum missing for $file" }
+            $expected = ($line[0] -split '\s+')[0]
+            $actual = (Get-FileHash "Fertig/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -cne $expected) { throw "Checksum mismatch for $file" }
+          }
           @(
             "Source commit: $env:GITHUB_SHA"
             "Workflow run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
@@ -47,6 +56,7 @@ jobs:
           name: Metro-Moral-Tracker-Windows-x64
           path: |
             Fertig/Metro_Moral_Tracker.exe
+            Fertig/Metro_Moral_Tracker_Steam_Overlay.exe
             Fertig/SHA256SUMS.txt
             Fertig/BUILD_INFO.txt
           if-no-files-found: error
@@ -75,9 +85,16 @@ jobs:
           $version = (Get-Content VERSION -Raw).Trim()
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid VERSION" }
           $tag = "v$version"
-          $actual = (Get-FileHash release/Metro_Moral_Tracker.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expected = ((Get-Content release/SHA256SUMS.txt -Raw).Trim() -split '\s+')[0]
-          if ($actual -cne $expected) { throw "Checksum mismatch" }
+          $files = @("Metro_Moral_Tracker.exe", "Metro_Moral_Tracker_Steam_Overlay.exe")
+          $lines = Get-Content release/SHA256SUMS.txt
+          if ($lines.Count -ne $files.Count) { throw "Wrong checksum count" }
+          foreach ($file in $files) {
+            $line = @($lines | Where-Object { $_ -match ('^[a-f0-9]{64}  ' + [regex]::Escape($file) + '$') })
+            if ($line.Count -ne 1) { throw "Checksum missing for $file" }
+            $expected = ($line[0] -split '\s+')[0]
+            $actual = (Get-FileHash "release/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -cne $expected) { throw "Checksum mismatch for $file" }
+          }
           gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName
           if ($LASTEXITCODE -eq 0) {
             Write-Host "Release already exists; not overwriting it."
@@ -87,5 +104,5 @@ jobs:
           $existing = git ls-remote --tags origin "refs/tags/$tag"
           if ($LASTEXITCODE -ne 0) { throw "Cannot inspect remote tag" }
           if ($existing) { throw "Tag already exists without a release; inspect manually." }
-          gh release create $tag release/Metro_Moral_Tracker.exe release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
+          gh release create $tag release/Metro_Moral_Tracker.exe release/Metro_Moral_Tracker_Steam_Overlay.exe release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }

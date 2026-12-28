@@ -1,4 +1,4 @@
-"""One-click, isolated Win64 build. Run on the developer's Windows PC, not the recipient's."""
+"""Build both isolated, standalone Win64 variants on the developer PC."""
 from __future__ import annotations
 import hashlib
 import os
@@ -12,6 +12,9 @@ import venv
 
 ROOT=Path(__file__).resolve().parent
 NAME='Metro_Moral_Tracker'
+OVERLAY_NAME='Metro_Moral_Tracker_Steam_Overlay'
+TARGETS=((NAME,'live_tracker.py',()),
+         (OVERLAY_NAME,'steam_overlay.py',('overlay.html','overlay.css','overlay.js')))
 
 
 def command(args,*,env=None,timeout=None):
@@ -36,12 +39,12 @@ def verify_pe(path):
         raise ValueError('Die EXE ist kein 64-Bit-Windows-GUI-Programm.')
 
 
-def pyinstaller_args(py,stage,base=None):
+def pyinstaller_args(py,stage,base=None,*,name=NAME,entry='live_tracker.py',extra_data=()):
     # Spec file lives in a temporary directory, so data and entry point need
     # absolute source paths rather than paths relative to the spec.
     base=Path(sys.base_prefix) if base is None else Path(base)
     args=[py,'-m','PyInstaller','--noconfirm','--onefile','--windowed','--noupx',
-          '--name',NAME,'--add-data',str(ROOT/'chapter_catalog.json')+':.',
+          '--name',name,'--add-data',str(ROOT/'chapter_catalog.json')+':.',
           '--add-data',str(ROOT/'moral_hints.json')+':.',
           '--distpath',stage/'dist','--workpath',stage/'work','--specpath',stage]
     # Preserve license notices from the CPython/optional Tcl/Tk installation.
@@ -59,7 +62,9 @@ def pyinstaller_args(py,stage,base=None):
             if license_file.is_file():
                 relative=license_file.relative_to(metadata/'licenses')
                 args.extend(['--add-data',str(license_file)+':licenses/pyinstaller/'+relative.parent.as_posix()])
-    args.append(str(ROOT/'live_tracker.py'))
+    for data in extra_data:
+        args.extend(['--add-data',str(ROOT/data)+':.'])
+    args.append(str(ROOT/entry))
     return args
 
 
@@ -68,7 +73,7 @@ def build():
         raise RuntimeError('Der Build benötigt 64-Bit-Python auf Windows.')
     if not (3,11)<=sys.version_info[:2]<=(3,14):
         raise RuntimeError('Bitte 64-Bit-Python 3.11 bis 3.14 verwenden.')
-    print('Metro Moral Tracker – Windows-Einzeldatei erstellen',flush=True)
+    print('Metro Moral Tracker – beide Windows-Varianten erstellen',flush=True)
     print('Der Build lädt PyInstaller aus PyPI. Keine Installation oder Änderungen am Spiel.',flush=True)
     build_root=ROOT/'_build'
     build_root.mkdir(exist_ok=True)
@@ -87,37 +92,43 @@ def build():
              '--require-virtualenv','-r',ROOT/'requirements-build.txt'],env=env)
     print('\n[2/5] Programmtests vor dem Build',flush=True)
     command([py,'-m','unittest','discover','-v'],env=env)
-    command([py,'live_tracker.py','--self-test'],env=env,timeout=90)
-    print('\n[3/5] Windows-EXE wird erstellt',flush=True)
-    args=pyinstaller_args(py,stage)
-    command(args,env=env,timeout=600)
-    exe=stage/'dist'/(NAME+'.exe')
-    verify_pe(exe)
-    print('\n[4/5] Fertige EXE separat starten und automatisch prüfen',flush=True)
-    # Starts the actual frozen program with Tk, embedded data and simulated
-    # chapter switch (no game needed). A nonzero exit aborts distribution.
-    command([exe,'--self-test'],env=env,timeout=120)
-    print('\n[5/5] Geprüfte EXE bereitstellen',flush=True)
+    for name,entry,data in TARGETS:
+        command([py,entry,'--self-test'],env=env,timeout=90)
+    print('\n[3/5] Beide Windows-EXEs werden erstellt',flush=True)
+    executables=[]
+    for name,entry,data in TARGETS:
+        args=pyinstaller_args(py,stage,name=name,entry=entry,extra_data=data)
+        command(args,env=env,timeout=600)
+        exe=stage/'dist'/(name+'.exe')
+        verify_pe(exe)
+        executables.append(exe)
+    print('\n[4/5] Beide fertigen EXEs separat starten und automatisch prüfen',flush=True)
+    for exe in executables:
+        command([exe,'--self-test'],env=env,timeout=120)
+    print('\n[5/5] Geprüfte EXEs bereitstellen',flush=True)
     dest=ROOT/'Fertig'
     dest.mkdir(exist_ok=True)
-    target=dest/exe.name
-    tmp=dest/(exe.name+'.tmp')
-    try:
-        shutil.copy2(exe,tmp)
-        verify_pe(tmp)
-        os.replace(tmp,target)
-    finally:
-        if tmp.exists():
-            tmp.unlink()
-    with target.open('rb') as f:
-        sha=hashlib.file_digest(f,'sha256').hexdigest()
-    (dest/'SHA256SUMS.txt').write_text(f'{sha}  {target.name}\n',encoding='ascii')
-    size=target.stat().st_size
-    print('\nBUILD ERFOLGREICH',flush=True)
-    print('Datei: '+str(target),flush=True)
-    print(f'Größe: {size/1024/1024:.1f} MiB',flush=True)
-    print('SHA256: '+sha,flush=True)
-    print('Nur diese EXE weitergeben. Python ist enthalten.',flush=True)
+    checksums=[]
+    for exe in executables:
+        target=dest/exe.name
+        tmp=dest/(exe.name+'.tmp')
+        try:
+            shutil.copy2(exe,tmp)
+            verify_pe(tmp)
+            os.replace(tmp,target)
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+        with target.open('rb') as f:
+            sha=hashlib.file_digest(f,'sha256').hexdigest()
+        checksums.append(f'{sha}  {target.name}\n')
+        size=target.stat().st_size
+        print('Datei: '+str(target),flush=True)
+        print(f'Größe: {size/1024/1024:.1f} MiB',flush=True)
+        print('SHA256: '+sha,flush=True)
+    (dest/'SHA256SUMS.txt').write_text(''.join(checksums),encoding='ascii')
+    print('\nBUILD ERFOLGREICH – beide EXEs getestet',flush=True)
+    print('Nur die gewünschte EXE weitergeben. Python ist jeweils enthalten.',flush=True)
     # Keep Failed builds for diagnostics; remove this successful build's
     # intermediates only. Existing output from an earlier build stays intact.
     try:

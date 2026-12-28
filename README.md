@@ -1,6 +1,6 @@
 # Metro Moral Tracker
 
-A read-only desktop companion for **Metro: Last Light Redux** on Windows. Track your moral points during the main campaign, see the current chapter's progress, and optionally reveal its moral-event checklist.
+A read-only desktop or Steam browser overlay companion for **Metro: Last Light Redux** on Windows. Track your moral points during the main campaign, see the current chapter's progress, and optionally reveal its moral-event checklist.
 
 **[Download the latest Windows release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest)** · [Deutsche Anleitung](README.de.md) · [Build from source](BUILD.md)
 
@@ -12,16 +12,36 @@ A read-only desktop companion for **Metro: Last Light Redux** on Windows. Track 
 - Automatic chapter recognition with English / German chapter names; manual selection as a fallback.
 - Chapter progress: points earned, catalog maximum, penalties and remaining optimistic points.
 - Optional spoiler checklist for the current chapter, with visual status for collected or negative events. Hidden at startup; choose whether to reveal or hide it on chapter changes.
-- Event details, chapter overview and always-on-top desktop mode. This is not an in-game overlay.
-- UI scaling presets: 1080p (100%), 1440p (133%), 2160p (200%) — one standalone EXE.
+- Event details, chapter overview and always-on-top desktop mode. These are desktop-only features.
+- UI scaling presets: 1080p (100%), 1440p (133%), 2160p (200%) — in the desktop EXE.
+- Separate Steam browser overlay EXE with live points, automatic chapter recognition, forecast and optional chapter tasks. No code injection.
 
-## Installation and use
+## Choose one Windows executable
+
+| Download | Intended use | Local web server |
+| --- | --- | --- |
+| `Metro_Moral_Tracker.exe` | Desktop / second monitor, all desktop features | No |
+| `Metro_Moral_Tracker_Steam_Overlay.exe` | Pinned Steam in-game browser window | Yes, loopback only |
+
+Both are standalone x64 Windows EXEs with Python bundled. Only the desired EXE needs to be downloaded or launched. No game files need to be changed.
+
+### Desktop
 
 1. Download `Metro_Moral_Tracker.exe` from **Releases**. No separate Python or installation into the game directory is required.
 2. Run the EXE and start Metro: Last Light Redux (or run the tracker while the game is already running).
 3. Load a main campaign save or start a new campaign. The tracker detects the supported game process automatically.
 4. Use **Oberfläche** to select the interface size. The preset applies immediately; 1080p is the startup default. The scaling multiplier is relative to the original interface and does not change Windows display settings.
 5. Use **Spoiler anzeigen** to reveal the current chapter's tasks, if desired. **Spoiler bei Kapitelwechsel** controls default visibility on chapter changes.
+
+### Steam overlay
+
+1. Close the earlier overlay test server if it is still running. Start `Metro_Moral_Tracker_Steam_Overlay.exe`; leave its small launcher running (minimizing it is fine).
+2. Start Metro from Steam, load the main campaign and press **Shift + Tab** (default Steam overlay shortcut).
+3. Open the Steam overlay's web browser, enter `http://127.0.0.1:8765/` (copy it from the launcher), and pin the browser window. Adjust its size and opacity in the Steam overlay, then close the overlay to continue playing.
+4. To change spoiler visibility, reopen the Steam overlay and click **Spoiler anzeigen / ausblenden** on the tracker page. The dropdown controls whether tasks are automatically shown on chapter changes. Tasks start hidden when the page loads. Completed, partial and negative tasks are marked by color; expand the browser window for longer lists.
+5. The window continuously updates while the EXE is running. Close the launcher when finished; the local web server stops with it.
+
+The Steam overlay must be enabled for the game. The port 8765 must be available. The separate overlay does not include the desktop's manual chapter selector, event/chapter overview or UI scaling presets; it uses automatic chapter detection and a responsive browser layout. The pinned-browser approach was confirmed in exclusive fullscreen with a prototype; the integrated version still needs a live-game test.
 
 The interface and task hints are currently in German. Windows 11 x64 and the following Steam build are supported. Other releases, DLCs and game versions are not verified.
 
@@ -35,9 +55,9 @@ The ending threshold of **110** was derived from the verified game's ending chec
 
 ## Privacy and security
 
-The tracker runs externally, requests only process query/read rights (`0x0410`), and uses Windows read-only process APIs. It does not write game memory, inject code, alter saves or use the network at runtime. It does not create tracker log files or persist spoiler/UI scaling preferences. The single-file Windows EXE temporarily extracts its bundled Python runtime. It is not digitally signed; do not disable security protections to run it.
+The tracker runs externally, requests only process query/read rights (`0x0410`), and uses Windows read-only process APIs. It does not write game memory, inject code or alter saves. The desktop EXE does not use the network at runtime. The Steam overlay EXE hosts its own page and derived tracker state at `127.0.0.1:8765` only; no LAN listener, external network requests, telemetry or raw game-memory dumps. The local page is not password-protected and is accessible to other applications on the same PC. No Steam account credentials are requested. It does not create tracker log files or persist spoiler/UI scaling preferences. The single-file Windows EXE temporarily extracts its bundled Python runtime. It is not digitally signed; do not disable security protections to run it.
 
-The release is built automatically on GitHub Actions, with automated tests, a frozen-EXE self-test, SHA-256 and source revision information. Verification instructions are in [BUILD.md](BUILD.md).
+The release is built automatically on GitHub Actions, with automated tests, a separate frozen-EXE self-test for each variant, SHA-256 and source revision information. Verification instructions are in [BUILD.md](BUILD.md).
 
 ## Source availability
 

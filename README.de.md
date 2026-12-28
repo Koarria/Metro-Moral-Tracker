@@ -1,14 +1,34 @@
 # Metro Moral Tracker – Anleitung
 
-Ein eigenständiges Windows-Programm für die Hauptkampagne von **Metro: Last Light Redux**.
+Zwei eigenständige Windows-Programmvarianten für die Hauptkampagne von **Metro: Last Light Redux**.
 
-## Start
+## Download: eine der beiden EXEs auswählen
+
+| Datei | Verwendung | Lokaler Webserver |
+| --- | --- | --- |
+| `Metro_Moral_Tracker.exe` | Normaler Tracker, z. B. auf dem zweiten Monitor | Nein |
+| `Metro_Moral_Tracker_Steam_Overlay.exe` | Angeheftetes Steam-Browserfenster im Spiel | Ja, nur auf diesem PC |
+
+Beide EXEs enthalten Python. Es muss nur die gewünschte Variante gestartet werden.
+
+## Start – normaler Tracker
 
 1. Unter [Releases](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest) die Datei `Metro_Moral_Tracker.exe` herunterladen.
 2. Die EXE starten. Kein Python, kein Installer, keine Kopie in den Spielordner nötig.
 3. Das unterstützte Steam-Spiel starten und einen Spielstand der Hauptkampagne laden. Der Tracker findet den laufenden Prozess automatisch.
 
-## Anzeige
+## Start – Steam-Overlay
+
+1. Einen ggf. laufenden früheren Overlay-Testserver beenden und `Metro_Moral_Tracker_Steam_Overlay.exe` starten. Das kleine Startfenster geöffnet lassen oder minimieren.
+2. Metro über Steam starten und einen Spielstand laden. **Umschalt + Tab** öffnet standardmäßig das Steam-Overlay.
+3. Den Steam-Webbrowser öffnen. Adresse `http://127.0.0.1:8765/` eingeben (im Startfenster kopierbar).
+4. Das Browserfenster anheften, Größe und Deckkraft im Steam-Overlay einstellen und das Steam-Overlay schließen.
+5. Der Punktestand aktualisiert sich weiter. Für die Spoiler-Aufgaben Steam-Overlay erneut öffnen und **Spoiler anzeigen / ausblenden** anklicken. Die Aufgaben werden bei Kapitelwechsel standardmäßig verborgen; optional **Anzeigen** auswählen. Beim Neuladen der Seite sind sie wieder standardmäßig verborgen. Erledigte, teilweise erledigte und negative Ereignisse sind farblich gekennzeichnet. Bei langen Listen das Browserfenster vergrößern.
+6. Zum Beenden das Startfenster schließen; der lokale Server wird beendet.
+
+Steam-Overlay muss für das Spiel aktiviert und Port 8765 frei sein. Diese Variante nutzt automatische Kapitelerkennung und ein responsives Browserlayout (keine manuelle Kapitelauswahl, Ereignis-/Kapitelübersicht oder Desktop-Skalierungsoptionen). Der angeheftete Steam-Browser wurde mit dem Prototyp im exklusiven Vollbild erfolgreich getestet; der integrierte Tracker benötigt noch einen Live-Spieltest.
+
+## Anzeige – normaler Tracker
 
 - Gesamtpunktestand / Schwelle 110, erhaltene und verlorene Punkte.
 - Automatisch erkanntes Kapitel (englischer und deutscher Name), erspielte Kapitelpunkte und mögliche Restpunkte.
@@ -31,6 +51,6 @@ Die Auswahl gilt nur für die laufende Sitzung. Das Programm speichert keine Ein
 
 Unterstützt: Windows 11 x64, Hauptkampagne, verifizierter Steam-Build. Die Schwelle 110 wurde aus der Endprüfung des unterstützten Spiels ermittelt. Die Restprognose ist eine optimistische Obergrenze; bereits verpasste Aufgaben und zukünftige Minuspunkte können sie verringern. Nicht jede Guide-Zuordnung ist einzeln im Spiel bestätigt.
 
-Das Programm liest den Spielprozess ausschließlich; keine Speicheränderung, keine Code-Injektion, kein Netzverkehr im Betrieb, keine Änderungen an Spielständen. Der EXE ist Python bereits beigefügt. Sie ist nicht digital signiert; Schutzfunktionen nicht deaktivieren.
+Das Programm liest den Spielprozess ausschließlich; keine Speicheränderung, keine Code-Injektion, keine Änderungen an Spielständen. Der normale Tracker nutzt keinen Netzverkehr. Die Overlay-Variante stellt ausschließlich auf `127.0.0.1:8765` eine lokale Webseite mit abgeleiteten Tracker-Daten bereit (kein LAN-Zugriff, keine externen Anfragen, keine Telemetrie, keine Rohspeicherberichte). Die Seite ist ohne Passwort für andere Programme auf demselben PC erreichbar. Steam-Zugangsdaten werden nicht benötigt. Der EXE ist Python bereits beigefügt. Sie ist nicht digital signiert; Schutzfunktionen nicht deaktivieren.
 
 [Quellcode und Build-Anleitung](BUILD.md) · [Quellen und QA](QUELLEN_UND_QA.md)

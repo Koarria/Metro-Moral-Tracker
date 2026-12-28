@@ -5,7 +5,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-from build_exe import verify_pe, pyinstaller_args, ROOT
+from build_exe import verify_pe, pyinstaller_args, ROOT, TARGETS, OVERLAY_NAME
 from pe_helpers import pids
 from live_tracker import App
 
@@ -37,6 +37,19 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue(entry.is_absolute() and entry.is_file())
             self.assertEqual(entry,ROOT/'live_tracker.py')
             self.assertNotEqual(source.parent,stage)
+    def test_overlay_build_is_independent_and_includes_web_assets(self):
+        with TemporaryDirectory() as d:
+            base=stage=Path(d)
+            normal,overlay=TARGETS
+            args=pyinstaller_args(base/'python.exe',stage,base,name=overlay[0],entry=overlay[1],extra_data=overlay[2])
+            self.assertEqual(args[args.index('--name')+1],OVERLAY_NAME)
+            self.assertEqual(Path(args[-1]),ROOT/'steam_overlay.py')
+            for name in ('chapter_catalog.json','moral_hints.json','overlay.html','overlay.css','overlay.js'):
+                self.assertIn(str(ROOT/name)+':.',args)
+            normal_args=pyinstaller_args(base/'python.exe',stage,base)
+            for name in overlay[2]:
+                self.assertNotIn(str(ROOT/name)+':.',normal_args)
+            self.assertEqual(Path(normal_args[-1]),ROOT/'live_tracker.py')
     def test_pe_validation(self):
         with TemporaryDirectory() as d:
             p=Path(d)/'app.exe'
