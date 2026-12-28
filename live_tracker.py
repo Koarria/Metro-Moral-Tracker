@@ -15,6 +15,8 @@ from points_probe import capture, read_ptr, GLOBAL_RVA, MANAGER_OFFSET, GETTER_S
 from chapters import CHAPTERS, ORDER, chapter_rows, forecast, TOTAL_POSITIVE
 from level_reader import read_level, LevelCodeGate
 from spoiler_panel import SpoilerPanel
+from spoiler_layout import work_area, keep_window_on_screen
+from ui_scale import UIScale, SCALE_PRESETS, DEFAULT_SCALE, scale_label
 
 ENDING_THRESHOLD=110
 POLL=0.5
@@ -147,53 +149,92 @@ class App:
     BG='#171b1c'; PANEL='#202729'; FG='#e9ece8'; MUTED='#a5afaa'; GREEN='#b1dc87'; RED='#ef9a92'; WARN='#f0c87a'
     def __init__(self,root,*,start_worker=True):
         self.root=root;self.q=queue.Queue();self.stop=threading.Event()
+        self.ui=UIScale(root);ui=self.ui
         self.last_records=None;self.last_pid=None;self.last_score=None;self.available=False;self.expanded=False;self.chapter_window=None;self.chapter_tree=None;self.chapter_status=None;self.current_rows=[];self.current_chapter=None;self.chapter_combo=None;self.overview_next_btn=None;self.last_level=None
         root.title('Metro – Moral Tracker');root.configure(bg=self.BG);root.geometry('+40+40');root.minsize(450,1);root.resizable(False,False)
         root.attributes('-topmost',True);root.protocol('WM_DELETE_WINDOW',self.close)
-        shell=tk.Frame(root,bg=self.BG);shell.pack(fill='both',expand=True)
-        self.dashboard=tk.Frame(shell,bg=self.BG);self.dashboard.pack(side='left',fill='y',anchor='n')
+        shell=ui.frame(root,bg=self.BG);ui.pack(shell, fill='both',expand=True)
+        self.dashboard=ui.frame(shell,bg=self.BG);ui.pack(self.dashboard, side='left',fill='y',anchor='n')
         dashboard=self.dashboard
         self.score=tk.StringVar(value='—');self.ending=tk.StringVar(value='Hauptspiel: noch kein aktueller Wert');self.progress=tk.DoubleVar(value=0);self.breakdown=tk.StringVar(value='Warte auf Spiel …');self.status=tk.StringVar(value='Nicht verbunden');self.latest=tk.StringVar(value='');self.warning=tk.StringVar(value='');self.top=tk.BooleanVar(value=True);self.forecast_text=tk.StringVar(value='Kapitelprognose: warte auf Spiel');self.chapter_choice=tk.StringVar(value='Warte auf Level …');self.auto_mode=tk.BooleanVar(value=True);self.chapter_counts=tk.StringVar(value='—');self.forecast_numbers=tk.StringVar(value='')
-        panel=tk.Frame(dashboard,bg=self.PANEL,padx=16,pady=10);panel.pack(fill='x',padx=10,pady=(10,6))
-        tk.Label(panel,text='MORALPUNKTE · HAUPTSPIEL',bg=self.PANEL,fg=self.MUTED,font=('Segoe UI',10,'bold')).pack(anchor='w')
-        score_row=tk.Frame(panel,bg=self.PANEL);score_row.pack(fill='x')
-        tk.Label(score_row,textvariable=self.score,bg=self.PANEL,fg=self.GREEN,font=('Segoe UI',34,'bold')).pack(side='left')
-        tk.Label(score_row,text=f'/ {ENDING_THRESHOLD}',bg=self.PANEL,fg=self.MUTED,font=('Segoe UI',18)).pack(side='left',padx=(8,0),anchor='s',pady=8)
-        tk.Label(panel,textvariable=self.breakdown,bg=self.PANEL,fg=self.FG,font=('Segoe UI',10)).pack(anchor='w')
-        ttk.Progressbar(panel,variable=self.progress,maximum=ENDING_THRESHOLD,mode='determinate').pack(fill='x',pady=(10,5))
-        self.ending_label=tk.Label(panel,textvariable=self.ending,bg=self.PANEL,fg=self.MUTED,font=('Segoe UI',10,'bold'),wraplength=330,justify='left')
-        self.ending_label.pack(anchor='w')
-        cp=tk.Frame(dashboard,bg=self.PANEL,padx=12,pady=9);cp.pack(fill='x',padx=10,pady=(0,6))
-        head=tk.Frame(cp,bg=self.PANEL);head.pack(fill='x')
-        tk.Label(head,text='AKTUELLES KAPITEL',bg=self.PANEL,fg=self.MUTED,font=('Segoe UI',9,'bold')).pack(side='left')
-        ttk.Checkbutton(head,text='Automatisch',variable=self.auto_mode,command=self.set_mode).pack(side='right')
-        cr=tk.Frame(cp,bg=self.PANEL);cr.pack(fill='x',pady=(4,4))
-        self.main_chapter_combo=ttk.Combobox(cr,values=tuple(CHAPTERS.values()),state='readonly',textvariable=self.chapter_choice,width=31)
-        self.main_chapter_combo.pack(side='left',fill='x',expand=True)
+        panel=ui.frame(dashboard,bg=self.PANEL,padx=16,pady=10);ui.pack(panel, fill='x',padx=10,pady=(10,6))
+        ui.pack(ui.label(panel,text='MORALPUNKTE · HAUPTSPIEL',bg=self.PANEL,fg=self.MUTED,font=ui.font(10,'bold')), anchor='w')
+        score_row=ui.frame(panel,bg=self.PANEL);ui.pack(score_row, fill='x')
+        ui.pack(ui.label(score_row,textvariable=self.score,bg=self.PANEL,fg=self.GREEN,font=ui.font(34,'bold')), side='left')
+        ui.pack(ui.label(score_row,text=f'/ {ENDING_THRESHOLD}',bg=self.PANEL,fg=self.MUTED,font=ui.font(18)), side='left',padx=(8,0),anchor='s',pady=8)
+        ui.pack(ui.label(panel,textvariable=self.breakdown,bg=self.PANEL,fg=self.FG,font=ui.font(10)), anchor='w')
+        ui.pack(ttk.Progressbar(panel,variable=self.progress,maximum=ENDING_THRESHOLD,mode='determinate'), fill='x',pady=(10,5))
+        self.ending_label=ui.label(panel,textvariable=self.ending,bg=self.PANEL,fg=self.MUTED,font=ui.font(10,'bold'),wraplength=330,justify='left')
+        ui.pack(self.ending_label, anchor='w')
+        cp=ui.frame(dashboard,bg=self.PANEL,padx=12,pady=9);ui.pack(cp, fill='x',padx=10,pady=(0,6))
+        head=ui.frame(cp,bg=self.PANEL);ui.pack(head, fill='x')
+        ui.pack(ui.label(head,text='AKTUELLES KAPITEL',bg=self.PANEL,fg=self.MUTED,font=ui.font(9,'bold')), side='left')
+        ui.pack(ttk.Checkbutton(head,text='Automatisch',variable=self.auto_mode,command=self.set_mode), side='right')
+        cr=ui.frame(cp,bg=self.PANEL);ui.pack(cr, fill='x',pady=(4,4))
+        self.main_chapter_combo=ttk.Combobox(cr,font='TkTextFont',values=tuple(CHAPTERS.values()),state='readonly',textvariable=self.chapter_choice,width=31)
+        ui.pack(self.main_chapter_combo, side='left',fill='x',expand=True)
         self.main_chapter_combo.bind('<<ComboboxSelected>>',self.select_chapter)
-        self.main_next_btn=ttk.Button(cr,text='Weiter →',command=self.next_chapter);self.main_next_btn.pack(side='right',padx=(6,0))
-        tk.Label(cp,textvariable=self.chapter_counts,bg=self.PANEL,fg=self.FG,font=('Segoe UI',13,'bold'),wraplength=404,justify='left').pack(anchor='w')
-        self.forecast_label=tk.Label(cp,textvariable=self.forecast_text,bg=self.PANEL,fg=self.MUTED,font=('Segoe UI',10,'bold'),wraplength=404,justify='left')
-        self.forecast_label.pack(anchor='w',pady=(5,2))
-        tk.Label(cp,textvariable=self.forecast_numbers,bg=self.PANEL,fg=self.FG,font=('Segoe UI',9),wraplength=404,justify='left').pack(anchor='w')
-        tk.Label(dashboard,textvariable=self.status,bg=self.BG,fg=self.MUTED,font=('Segoe UI',9),wraplength=328,justify='left').pack(anchor='w',padx=14)
-        tk.Label(dashboard,textvariable=self.latest,bg=self.BG,fg=self.FG,font=('Segoe UI',9),wraplength=328,justify='left').pack(anchor='w',padx=14)
-        tk.Label(dashboard,textvariable=self.warning,bg=self.BG,fg=self.WARN,font=('Segoe UI',9),wraplength=328,justify='left').pack(anchor='w',padx=14)
-        controls=tk.Frame(dashboard,bg=self.BG);controls.pack(fill='x',padx=10,pady=(4,4))
-        self.details_btn=ttk.Button(controls,text='Ereignisse',command=self.toggle_details);self.details_btn.pack(side='left')
-        ttk.Button(controls,text='Kapitel',command=self.open_chapters).pack(side='left',padx=(4,0))
-        ttk.Checkbutton(controls,text='Immer oben',variable=self.top,command=lambda:root.attributes('-topmost',self.top.get())).pack(side='left',padx=6)
-        self.details=tk.Frame(dashboard,bg=self.BG)
+        self.main_next_btn=ttk.Button(cr,text='Weiter →',command=self.next_chapter);ui.pack(self.main_next_btn, side='right',padx=(6,0))
+        ui.pack(ui.label(cp,textvariable=self.chapter_counts,bg=self.PANEL,fg=self.FG,font=ui.font(13,'bold'),wraplength=404,justify='left'), anchor='w')
+        self.forecast_label=ui.label(cp,textvariable=self.forecast_text,bg=self.PANEL,fg=self.MUTED,font=ui.font(10,'bold'),wraplength=404,justify='left')
+        ui.pack(self.forecast_label, anchor='w',pady=(5,2))
+        ui.pack(ui.label(cp,textvariable=self.forecast_numbers,bg=self.PANEL,fg=self.FG,font=ui.font(9),wraplength=404,justify='left'), anchor='w')
+        ui.pack(ui.label(dashboard,textvariable=self.status,bg=self.BG,fg=self.MUTED,font=ui.font(9),wraplength=328,justify='left'), anchor='w',padx=14)
+        ui.pack(ui.label(dashboard,textvariable=self.latest,bg=self.BG,fg=self.FG,font=ui.font(9),wraplength=328,justify='left'), anchor='w',padx=14)
+        ui.pack(ui.label(dashboard,textvariable=self.warning,bg=self.BG,fg=self.WARN,font=ui.font(9),wraplength=328,justify='left'), anchor='w',padx=14)
+        controls=ui.frame(dashboard,bg=self.BG);ui.pack(controls, fill='x',padx=10,pady=(4,4))
+        self.details_btn=ttk.Button(controls,text='Ereignisse',command=self.toggle_details);ui.pack(self.details_btn, side='left')
+        ui.pack(ttk.Button(controls,text='Kapitel',command=self.open_chapters), side='left',padx=(4,0))
+        ui.pack(ttk.Checkbutton(controls,text='Immer oben',variable=self.top,command=lambda:root.attributes('-topmost',self.top.get())), side='left',padx=6)
+        self.details=ui.frame(dashboard,bg=self.BG)
         self.tree=ttk.Treeview(self.details,columns=('p','event'),show='headings',height=10)
-        self.tree.heading('p',text='Punkte');self.tree.heading('event',text='Ereignis-ID');self.tree.column('p',width=55,anchor='e',stretch=False);self.tree.column('event',width=265,anchor='w')
-        scroll=ttk.Scrollbar(self.details,orient='vertical',command=self.tree.yview);self.tree.configure(yscrollcommand=scroll.set);self.tree.pack(side='left',fill='both',expand=True);scroll.pack(side='right',fill='y')
+        self.tree.heading('p',text='Punkte');self.tree.heading('event',text='Ereignis-ID');self.tree.column('p',width=ui.px(55),anchor='e',stretch=False);self.tree.column('event',width=ui.px(265),anchor='w')
+        scroll=ttk.Scrollbar(self.details,orient='vertical',command=self.tree.yview);self.tree.configure(yscrollcommand=scroll.set);ui.pack(self.tree, side='left',fill='both',expand=True);ui.pack(scroll, side='right',fill='y')
         self.tree.tag_configure('negative',foreground='#9b221e');self.tree.tag_configure('positive',foreground='#286c28')
         self.spoiler=SpoilerPanel(root,controls,host=shell,dashboard=dashboard,bg=self.BG,panel=self.PANEL,fg=self.FG,
-                                muted=self.MUTED,green=self.GREEN,red=self.RED,warn=self.WARN)
+                                muted=self.MUTED,green=self.GREEN,red=self.RED,warn=self.WARN,ui=ui)
+        scale_row=ui.frame(dashboard,bg=self.BG)
+        ui.pack(scale_row,fill='x',padx=10,pady=(0,8))
+        ui.pack(ui.label(scale_row,text='Oberfläche:',bg=self.BG,fg=self.MUTED,font=ui.font(9)),side='left')
+        self.scale_choice=tk.StringVar(value=scale_label(DEFAULT_SCALE))
+        self.scale_combo=ttk.Combobox(scale_row,font='TkTextFont',state='readonly',values=tuple(SCALE_PRESETS),textvariable=self.scale_choice,width=15)
+        ui.pack(self.scale_combo,side='right')
+        self.scale_combo.bind('<<ComboboxSelected>>',self.change_ui_scale)
         self.set_mode()
         if start_worker:
             self.worker=SampleWorker(self.q,self.stop);self.worker.start();root.after(100,self.drain)
+    def change_ui_scale(self,_event=None):
+        percent=SCALE_PRESETS.get(self.scale_choice.get())
+        if percent is not None:self.set_ui_scale(percent)
+
+    def set_ui_scale(self,percent):
+        self.scale_choice.set(scale_label(percent))
+        if not self.ui.set(percent):return
+        p=self.ui.px
+        self.root.minsize(p(450),1)
+        self.tree.column('p',width=p(55))
+        self.tree.column('event',width=p(265))
+        if self.chapter_window is not None and self.chapter_window.winfo_exists():
+            for column,width in zip(('chapter','positive','maximum','negative','net','remaining'),(300,60,65,58,60,72)):
+                self.chapter_tree.column(column,width=p(width))
+            self.resize_chapter_window(self.chapter_window)
+        self.root.geometry('')
+        self.root.update_idletasks()
+        if self.spoiler.visible:self.spoiler.render()
+        else:keep_window_on_screen(self.root)
+        if self.chapter_window is not None and self.chapter_window.winfo_exists():
+            keep_window_on_screen(self.chapter_window)
+
+    def resize_chapter_window(self,w):
+        p=self.ui.px
+        left,top,right,bottom=self.spoiler.layout_bounds_override or work_area(self.root)
+        width=max(1,min(p(760),right-left-p(24)))
+        height=max(1,min(p(550),bottom-top-p(58)))
+        w.minsize(min(p(660),width),min(p(400),height))
+        w.geometry(f'{width}x{height}')
+
     def open_chapters(self):
+        ui=self.ui
         if self.chapter_window is not None and self.chapter_window.winfo_exists():
             self.chapter_window.lift()
             return
@@ -201,31 +242,30 @@ class App:
         self.chapter_window=w
         w.title('Moralpunkte nach Kapitel')
         w.configure(bg=self.BG)
-        w.geometry('760x550')
-        w.minsize(660,400)
+        self.resize_chapter_window(w)
         w.transient(self.root)
-        select=tk.Frame(w,bg=self.BG);select.pack(fill='x',padx=12,pady=(12,6))
-        tk.Label(select,text='Aktuelles Kapitel:',bg=self.BG,fg=self.FG).pack(side='left')
-        self.chapter_combo=ttk.Combobox(select,values=tuple(CHAPTERS.values()),state='readonly',textvariable=self.chapter_choice,width=35)
-        self.chapter_combo.pack(side='left',padx=6)
+        select=ui.frame(w,bg=self.BG);ui.pack(select, fill='x',padx=12,pady=(12,6))
+        ui.pack(ui.label(select,text='Aktuelles Kapitel:',bg=self.BG,fg=self.FG), side='left')
+        self.chapter_combo=ttk.Combobox(select,font='TkTextFont',values=tuple(CHAPTERS.values()),state='readonly',textvariable=self.chapter_choice,width=35)
+        ui.pack(self.chapter_combo, side='left',padx=6)
         self.chapter_combo.bind('<<ComboboxSelected>>',self.select_chapter)
-        self.overview_next_btn=ttk.Button(select,text='Weiter →',command=self.next_chapter);self.overview_next_btn.pack(side='left')
-        ttk.Checkbutton(select,text='Automatisch',variable=self.auto_mode,command=self.set_mode).pack(side='left',padx=6)
+        self.overview_next_btn=ttk.Button(select,text='Weiter →',command=self.next_chapter);ui.pack(self.overview_next_btn, side='left')
+        ui.pack(ttk.Checkbutton(select,text='Automatisch',variable=self.auto_mode,command=self.set_mode), side='left',padx=6)
         self.chapter_status=tk.StringVar()
-        self.chapter_status_label=tk.Label(w,textvariable=self.chapter_status,bg=self.BG,fg=self.FG,wraplength=720,justify='left',font=('Segoe UI',10))
-        self.chapter_status_label.pack(anchor='w',padx=12,pady=(2,10))
-        frame=tk.Frame(w,bg=self.BG);frame.pack(fill='both',expand=True,padx=12,pady=(0,8))
+        self.chapter_status_label=ui.label(w,textvariable=self.chapter_status,bg=self.BG,fg=self.FG,wraplength=720,justify='left',font=ui.font(10))
+        ui.pack(self.chapter_status_label, anchor='w',padx=12,pady=(2,10))
+        frame=ui.frame(w,bg=self.BG);ui.pack(frame, fill='both',expand=True,padx=12,pady=(0,8))
         columns=('chapter','positive','maximum','negative','net','remaining')
         self.chapter_tree=ttk.Treeview(frame,columns=columns,show='headings',height=16)
         for key,label,width in zip(columns,('Kapitel','Plus','Max. +','Minus','Netto','Rest +*'),(300,60,65,58,60,72)):
             self.chapter_tree.heading(key,text=label)
-            self.chapter_tree.column(key,width=width,anchor='w' if key=='chapter' else 'e',stretch=key=='chapter')
+            self.chapter_tree.column(key,width=ui.px(width),anchor='w' if key=='chapter' else 'e',stretch=key=='chapter')
         self.chapter_tree.tag_configure('past',foreground='#777777')
         self.chapter_tree.tag_configure('current',background='#dbeacb',foreground='#202729')
         scroll=ttk.Scrollbar(frame,orient='vertical',command=self.chapter_tree.yview)
         self.chapter_tree.configure(yscrollcommand=scroll.set)
-        self.chapter_tree.pack(side='left',fill='both',expand=True);scroll.pack(side='right',fill='y')
-        tk.Label(w,text='Max. + = Summe der positiven Skriptvergaben (202 insgesamt). Rest +* = optimistische Obergrenze; bereits verpasste Ereignisse im laufenden Kapitel und zukünftige Minuspunkte können sie verringern. Bei deaktivierter Automatik Kapitel bei jedem Wechsel aktualisieren.',bg=self.BG,fg=self.MUTED,wraplength=720,justify='left').pack(anchor='w',padx=12,pady=(0,10))
+        ui.pack(self.chapter_tree, side='left',fill='both',expand=True);ui.pack(scroll, side='right',fill='y')
+        ui.pack(ui.label(w,text='Max. + = Summe der positiven Skriptvergaben (202 insgesamt). Rest +* = optimistische Obergrenze; bereits verpasste Ereignisse im laufenden Kapitel und zukünftige Minuspunkte können sie verringern. Bei deaktivierter Automatik Kapitel bei jedem Wechsel aktualisieren.',bg=self.BG,fg=self.MUTED,wraplength=720,justify='left'), anchor='w',padx=12,pady=(0,10))
         w.protocol('WM_DELETE_WINDOW',self.close_chapters)
         self.set_mode()
     def close_chapters(self):
@@ -328,7 +368,7 @@ class App:
     def toggle_details(self):
         self.expanded=not self.expanded
         if self.expanded:
-            self.details.pack(fill='both',expand=True,padx=10,pady=(5,10));self.root.geometry('');self.details_btn.config(text='Kompakt')
+            self.ui.pack(self.details,fill='both',expand=True,padx=10,pady=(5,10));self.root.geometry('');self.details_btn.config(text='Kompakt')
         else:
             self.details.pack_forget();self.root.geometry('');self.details_btn.config(text='Ereignisse')
     def fill_events(self,records):
@@ -444,17 +484,46 @@ def self_test():
         app.show_sample({'pid':1,'records':[], 'level':{'path':'Ashes','chapter_id':'l00_2','reason':None}})
         assert app.spoiler.visible
         from moral_tasks import chapter_tasks
-        for chapter in CHAPTERS:
-            app.show_sample({'pid':1,'records':[], 'level':{'path':chapter,'chapter_id':chapter,'reason':None}})
-            assert app.spoiler.visible
-            assert len(app.spoiler.cards)==len(chapter_tasks([],chapter))
-            assert app.spoiler.layout_fits, f"Kapitel {chapter} passt nicht in 1920x1040"
-            root.update_idletasks()
-            assert root.winfo_reqwidth()<=1920 and root.winfo_reqheight()<=1040
+        # Test all 90 chapter/preset combinations using measured Tk geometry.
+        # The model's work areas simulate the corresponding physical desktops.
+        assert app.scale_choice.get()==scale_label(100)
+        app.open_chapters()
+        app.toggle_details()
+        app.toggle_details()
+        base_font=app.ui.font(10).cget('size')
+        base_tree=app.tree.column('p','width')
+        for percent,width,height in ((100,1920,1040),(133,2560,1400),(200,3840,2120)):
+            app.spoiler.layout_bounds_override=(0,0,width,height)
+            current=app.current_chapter
+            old_score=app.score.get()
+            app.scale_choice.set(scale_label(percent))
+            app.change_ui_scale()
+            assert app.ui.percent==percent
+            assert app.ui.font(10).cget('size')==app.ui.px(base_font)
+            assert app.tree.column('p','width')==app.ui.px(base_tree)
+            assert app.chapter_tree.column('positive','width')==app.ui.px(60)
+            assert app.current_chapter==current and app.score.get()==old_score and app.spoiler.visible
+            assert app.spoiler.mode_choice.get()=='Anzeigen'
+            for chapter in CHAPTERS:
+                app.show_sample({'pid':1,'records':[], 'level':{'path':chapter,'chapter_id':chapter,'reason':None}})
+                assert app.spoiler.visible
+                assert len(app.spoiler.cards)==len(chapter_tasks([],chapter))
+                assert app.spoiler.layout_fits, f"Kapitel {chapter} passt nicht in {width}x{height} bei {percent}%: {root.winfo_reqwidth()}x{root.winfo_reqheight()}"
+                root.update_idletasks()
+                assert root.winfo_reqwidth()<=width and root.winfo_reqheight()<=height
+            app.spoiler.toggle()
+            assert not app.spoiler.visible and app.spoiler.mode_choice.get()=='Anzeigen'
+            app.spoiler.toggle()
+            if sys.stdout is not None:
+                print(f'Layout: {percent}% / {width}x{height}: all 30 chapters fit',flush=True)
         app.spoiler.hide()
         assert not app.spoiler.displayed_text()
-        app.open_chapters()
-        root.update_idletasks()
+        # The same chapter stays hidden when changing scale; switching back
+        # must restore the original size without cumulative rounding.
+        app.spoiler.layout_bounds_override=(0,0,1920,1040)
+        app.set_ui_scale(100)
+        assert not app.spoiler.visible and app.ui.font(10).cget('size')==base_font
+        assert app.tree.column('p','width')==base_tree
         app.close_chapters()
         app.toggle_details()
         app.toggle_details()

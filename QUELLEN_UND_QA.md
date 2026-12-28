@@ -1,6 +1,6 @@
 # Moral-Aufgaben: Herkunft und Prüfstatus
 
-Stand: 28.12.2026, öffentliche Version 1.0.0 auf Basis der getesteten P22. Die Hinweise enthalten Kapitel-Spoiler.
+Stand: 28.12.2026, öffentliche Version 1.1.0 auf Basis der getesteten 1.0.0 / P22. Die Hinweise enthalten Kapitel-Spoiler.
 
 ## Spielinterne Basis
 
@@ -49,7 +49,7 @@ wurde der Hinweis qualifiziert.
 
 ## Prüfung
 
-- 65 automatisierte Tests für die Kernfunktionen.
+- 71 automatisierte Tests für Kernfunktionen und Skalierung.
 - Vollständige 1:1-Abdeckung der 150 internen IDs, alle 30 Kapitel.
 - Doppelte Buchung, Teilfortschritt, falscher Punktwert, Minusereignis,
   Save-Rollback, unbekannte Karte und Kapitelwechsel getestet.
@@ -57,9 +57,8 @@ wurde der Hinweis qualifiziert.
 - PyInstaller übernimmt sowohl chapter_catalog.json als auch
   moral_hints.json über absolute Pfade.
 - Windows-GUI und gepackte EXE werden zusätzlich beim Build per
-  Selbsttest geprüft. Die P22-Spoiler-Ansicht und automatische Kapitelerkennung wurden auf Windows erfolgreich vom Projektanwender getestet. Der Selbsttest misst die
-  tatsächliche Tk-Größe für alle 30 Kapitel bei einer Arbeitsfläche von
-  1920×1040. Auch die einzelnen Guide-
+  Selbsttest geprüft. Die P22-Spoiler-Ansicht und automatische Kapitelerkennung wurden auf Windows erfolgreich vom Projektanwender getestet; auch die GitHub-EXE 1.0.0 wurde im Spiel bestätigt. Der Selbsttest misst die
+  tatsächliche Tk-Größe für alle 30 Kapitel bei drei Skalierungen und Arbeitsflächen von 1920×1040, 2560×1400 und 3840×2120. Auch die einzelnen Guide-
   Zuordnungen sind nicht vollständig durchgespielt.
 
 ## P21: robustere Codeprüfung zur Kapitelerkennung

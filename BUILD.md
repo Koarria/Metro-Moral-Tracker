@@ -25,7 +25,7 @@ python -m unittest discover -v
 python live_tracker.py --self-test
 ```
 
-The GUI self-test checks embedded data and task layout for all 30 chapters. It does not replace live testing against a supported game installation.
+The GUI self-test checks embedded data and measures task layout at all three target presets for all 30 chapters (90 combinations), and verifies that changing UI scale leaves the tracker state unchanged. It does not replace live testing against a supported game installation.
 
 ## Verify the published executable
 

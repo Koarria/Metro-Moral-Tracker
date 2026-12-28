@@ -54,8 +54,8 @@ def format_task(r):
     return title,r['hint'],uncertainty
 
 class SpoilerPanel:
-    def __init__(self,root,controls,*,host,dashboard,bg,panel,fg,muted,green,red,warn):
-        self.root=root;self.host=host;self.dashboard=dashboard
+    def __init__(self,root,controls,*,host,dashboard,bg,panel,fg,muted,green,red,warn,ui):
+        self.root=root;self.host=host;self.dashboard=dashboard;self.ui=ui
         self.visibility=SpoilerVisibility()
         self.chapter=None;self.records=[];self.manual=False;self.visible=False
         self.layout_bounds_override=None
@@ -63,26 +63,26 @@ class SpoilerPanel:
         self.colors={'done':green,'partial':warn,'open':muted,'penalty':red,'avoid':warn}
         self.bg=bg;self.panel=panel;self.fg=fg;self.muted=muted;self.warn=warn
         self.button=ttk.Button(controls,text='Spoiler anzeigen',command=self.toggle,state='disabled')
-        self.button.pack(side='right',padx=(4,0))
-        mode_row=tk.Frame(dashboard,bg=bg)
-        mode_row.pack(fill='x',padx=10,pady=(0,8))
-        tk.Label(mode_row,text='Spoiler bei Kapitelwechsel:',bg=bg,fg=muted,
-                 font=('Segoe UI',9)).pack(side='left')
+        ui.pack(self.button,side='right',padx=(4,0))
+        mode_row=ui.frame(dashboard,bg=bg)
+        ui.pack(mode_row,fill='x',padx=10,pady=(0,8))
+        ui.pack(ui.label(mode_row,text='Spoiler bei Kapitelwechsel:',bg=bg,fg=muted,
+                 font=ui.font(9)),side='left')
         self.mode_choice=tk.StringVar(value=MODE_LABELS[self.visibility.show_by_default])
-        self.mode_combo=ttk.Combobox(mode_row,state='readonly',values=tuple(MODE_LABELS.values()),
+        self.mode_combo=ttk.Combobox(mode_row,font='TkTextFont',state='readonly',values=tuple(MODE_LABELS.values()),
                                     textvariable=self.mode_choice,width=13)
-        self.mode_combo.pack(side='right')
+        ui.pack(self.mode_combo,side='right')
         self.mode_combo.bind('<<ComboboxSelected>>',self._mode_changed)
-        self.frame=tk.Frame(host,bg=panel,padx=10,pady=8)
+        self.frame=ui.frame(host,bg=panel,padx=10,pady=8)
         self.heading=tk.StringVar()
         self.heading_label=tk.Label(self.frame,textvariable=self.heading,bg=panel,fg=fg,
-                                    font=('Segoe UI',11,'bold'),justify='left',anchor='w')
-        self.heading_label.pack(anchor='w',fill='x',pady=(0,6))
-        self.note=tk.Label(self.frame,bg=panel,fg=muted,font=('Segoe UI',9),justify='left',anchor='w')
+                                    font=ui.font(11,'bold'),justify='left',anchor='w')
+        ui.pack(self.heading_label,anchor='w',fill='x',pady=(0,6))
+        self.note=tk.Label(self.frame,bg=panel,fg=muted,font=ui.font(9),justify='left',anchor='w')
         self.body=tk.Frame(self.frame,bg=panel)
         self.body.pack(fill='both',expand=True)
-        self.footer=tk.Label(self.frame,bg=panel,fg=muted,font=('Segoe UI',9),justify='left',anchor='w')
-        self.footer.pack(fill='x',pady=(6,0))
+        self.footer=tk.Label(self.frame,bg=panel,fg=muted,font=ui.font(9),justify='left',anchor='w')
+        ui.pack(self.footer,fill='x',pady=(6,0))
         self.render_key=None
     def _mode_changed(self,_event=None):
         value=self.mode_choice.get()
@@ -115,7 +115,7 @@ class SpoilerPanel:
         if self.chapter is None:return
         if not self.visible:
             self.visible=True
-            self.frame.pack(side='left',anchor='n',fill='both',expand=True,padx=(0,10),pady=(10,10))
+            self.ui.pack(self.frame,side='left',anchor='n',fill='both',expand=True,padx=(0,10),pady=(10,10))
         self.button.config(text='Spoiler ausblenden')
         self.render()
     def _hide_display(self):
@@ -135,25 +135,27 @@ class SpoilerPanel:
         for w in self.body.winfo_children():w.destroy()
         for i in range(3):self.body.grid_columnconfigure(i,minsize=0,weight=0)
         self.cards=[]
-        total_width=columns*width+(columns-1)*8
+        ui=self.ui;p=ui.px
+        width=p(width)
+        total_width=columns*width+(columns-1)*p(8)
         self.heading_label.config(wraplength=total_width)
-        self.note.config(wraplength=total_width,font=('Segoe UI',max(8,size-1)))
-        self.footer.config(wraplength=total_width,font=('Segoe UI',max(8,size-1)))
+        self.note.config(wraplength=total_width,font=ui.font(max(8,size-1)))
+        self.footer.config(wraplength=total_width,font=ui.font(max(8,size-1)))
         for i,group in enumerate(split_rows(rows,columns)):
             col=tk.Frame(self.body,bg=self.panel)
-            col.grid(row=0,column=i,sticky='new',padx=(0,8 if i<columns-1 else 0))
+            col.grid(row=0,column=i,sticky='new',padx=(0,p(8) if i<columns-1 else 0))
             self.body.grid_columnconfigure(i,minsize=width,weight=1)
             for r in group:
-                holder=tk.Frame(col,bg=self.bg,padx=8,pady=3)
-                holder.pack(fill='x',pady=(0,4))
-                ho=tk.Label(holder,bg=self.bg,font=('Segoe UI',size,'bold'),justify='left',
-                            anchor='w',wraplength=width-18)
+                holder=tk.Frame(col,bg=self.bg,padx=p(8),pady=p(3))
+                holder.pack(fill='x',pady=(0,p(4)))
+                ho=tk.Label(holder,bg=self.bg,font=ui.font(size,'bold'),justify='left',
+                            anchor='w',wraplength=width-p(18))
                 ho.pack(fill='x')
-                desc=tk.Label(holder,bg=self.bg,font=('Segoe UI',size),justify='left',
-                              anchor='w',wraplength=width-18)
+                desc=tk.Label(holder,bg=self.bg,font=ui.font(size),justify='left',
+                              anchor='w',wraplength=width-p(18))
                 desc.pack(fill='x')
-                uncertainty=tk.Label(holder,bg=self.bg,fg=self.warn,font=('Segoe UI',max(8,size-1)),
-                                      justify='left',anchor='w',wraplength=width-18)
+                uncertainty=tk.Label(holder,bg=self.bg,fg=self.warn,font=ui.font(max(8,size-1)),
+                                      justify='left',anchor='w',wraplength=width-p(18))
                 if r['confidence']!='guide':uncertainty.pack(fill='x')
                 self.cards.append((r['comment'],ho,desc,uncertainty))
         self._update_cards(rows)
@@ -181,23 +183,24 @@ class SpoilerPanel:
         note=CHAPTER_NOTES.get(self.chapter,'')
         if note:
             self.note.config(text=note)
-            self.note.pack(fill='x',before=self.body,pady=(0,6))
+            self.ui.pack(self.note,fill='x',before=self.body,pady=(0,6))
         else:
             self.note.config(text='');self.note.pack_forget()
         footer='Offen = noch nicht verbucht, nicht unbedingt noch erreichbar. Vermeiden = bisher kein Abzug. ≈ / ? = Hinweis unsicher.'
         if stats['overflow']:footer+=' Zusätzliche Buchungen über dem Skriptkatalog.'
         self.footer.config(text=footer)
         area=self.layout_bounds_override or work_area(self.root)
-        key=(self.chapter,area)
+        key=(self.chapter,area,self.ui.percent)
         # Re-use the labels on routine moral updates, but verify the new
         # content still fits (some statuses are wider).
         self.root.update_idletasks()
-        available_width=(area[2]-area[0])-max(450,self.dashboard.winfo_reqwidth())-20
-        available_height=(area[3]-area[1])-58
+        p=self.ui.px
+        available_width=(area[2]-area[0])-max(p(450),self.dashboard.winfo_reqwidth())-p(20)
+        available_height=(area[3]-area[1])-p(58)
         def fits():
             self.root.update_idletasks()
-            return (self.frame.winfo_reqwidth()+10<=available_width
-                    and self.frame.winfo_reqheight()+20<=available_height
+            return (self.frame.winfo_reqwidth()+p(10)<=available_width
+                    and self.frame.winfo_reqheight()+p(20)<=available_height
                     and self.dashboard.winfo_reqheight()<=available_height)
         if self.render_key==key and self.cards:
             self._update_cards(rows)
@@ -209,10 +212,10 @@ class SpoilerPanel:
                 return
         best=None
         self.layout_fits=False
-        for cols,width,size in layout_options(len(rows),available_width):
+        for cols,width,size in layout_options(len(rows),int(available_width/self.ui.factor)):
             self._build(rows,cols,width,size)
             self.root.update_idletasks()
-            w,h=self.frame.winfo_reqwidth()+10,self.frame.winfo_reqheight()+20
+            w,h=self.frame.winfo_reqwidth()+p(10),self.frame.winfo_reqheight()+p(20)
             overflow=max(0,w-available_width)+max(0,h-available_height)
             if best is None or overflow<best[0]:best=(overflow,(cols,width,size))
             if fits():

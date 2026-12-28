@@ -16,6 +16,10 @@ Ein eigenständiges Windows-Programm für die Hauptkampagne von **Metro: Last Li
 - **Immer oben** hält das Desktop-Fenster im Vordergrund; kein In-Game-Overlay.
 - **Spoiler anzeigen** öffnet die aktuelle Kapitel-Checkliste. Grün: positive Buchung; grau: noch nicht gebucht (möglicherweise bereits verpasst); gelb: negatives Ereignis bisher vermieden bzw. teilweise erfülltes Mehrfachereignis; rot: negativer Wert gebucht. ≈ / ?: Zuordnung oder genauer Auslöser unsicher.
 
+### Oberfläche
+
+Über das Dropdown **Oberfläche** die gewünschte Größe auswählen: 1080p (100 %), 1440p (133 %) oder 2160p (200 %). Schrift, Abstände und Tabellen sowie die Moral-Aufgaben werden sofort angepasst, ohne Spielstand oder Spoiler-Zustand zu ändern. 1080p ist nach jedem Neustart voreingestellt. Keine Einstellungsdatei, kein Registry-Eintrag. Die Skalierung ist relativ zur bisherigen Oberfläche und verändert die Windows-Anzeigeeinstellungen nicht. Bei sehr hoher Windows-DPI-Skalierung kann auf einem Monitor weniger Platz für die Aufgaben bleiben.
+
 ### Spoiler bei Kapitelwechsel
 
 - **Ausblenden** (Standard nach jedem Neustart): Hinweise nach Kapitelwechsel verborgen; manuell öffnen.

@@ -13,13 +13,15 @@ A read-only desktop companion for **Metro: Last Light Redux** on Windows. Track 
 - Chapter progress: points earned, catalog maximum, penalties and remaining optimistic points.
 - Optional spoiler checklist for the current chapter, with visual status for collected or negative events. Hidden at startup; choose whether to reveal or hide it on chapter changes.
 - Event details, chapter overview and always-on-top desktop mode. This is not an in-game overlay.
+- UI scaling presets: 1080p (100%), 1440p (133%), 2160p (200%) — one standalone EXE.
 
 ## Installation and use
 
 1. Download `Metro_Moral_Tracker.exe` from **Releases**. No separate Python or installation into the game directory is required.
 2. Run the EXE and start Metro: Last Light Redux (or run the tracker while the game is already running).
 3. Load a main campaign save or start a new campaign. The tracker detects the supported game process automatically.
-4. Use **Spoiler anzeigen** to reveal the current chapter's tasks, if desired. **Spoiler bei Kapitelwechsel** controls default visibility on chapter changes.
+4. Use **Oberfläche** to select the interface size. The preset applies immediately; 1080p is the startup default. The scaling multiplier is relative to the original interface and does not change Windows display settings.
+5. Use **Spoiler anzeigen** to reveal the current chapter's tasks, if desired. **Spoiler bei Kapitelwechsel** controls default visibility on chapter changes.
 
 The interface and task hints are currently in German. Windows 11 x64 and the following Steam build are supported. Other releases, DLCs and game versions are not verified.
 
@@ -33,7 +35,7 @@ The ending threshold of **110** was derived from the verified game's ending chec
 
 ## Privacy and security
 
-The tracker runs externally, requests only process query/read rights (`0x0410`), and uses Windows read-only process APIs. It does not write game memory, inject code, alter saves or use the network at runtime. It does not create tracker log files or persist spoiler preferences. The single-file Windows EXE temporarily extracts its bundled Python runtime. It is not digitally signed; do not disable security protections to run it.
+The tracker runs externally, requests only process query/read rights (`0x0410`), and uses Windows read-only process APIs. It does not write game memory, inject code, alter saves or use the network at runtime. It does not create tracker log files or persist spoiler/UI scaling preferences. The single-file Windows EXE temporarily extracts its bundled Python runtime. It is not digitally signed; do not disable security protections to run it.
 
 The release is built automatically on GitHub Actions, with automated tests, a frozen-EXE self-test, SHA-256 and source revision information. Verification instructions are in [BUILD.md](BUILD.md).
 
