@@ -85,6 +85,38 @@ class UIScale:
         self._packed[widget] = metrics
         widget.pack(**kwargs, **self._scale_options(metrics))
 
+    def recreate_combobox(self, widget, callback):
+        """Recreate the native entry after a font change.
+
+        Windows Tk can retain the old text baseline when a focused ttk
+        combobox shrinks. Recreating the widget also resets its popdown;
+        the linked StringVar, native state and pack order are preserved.
+        """
+        parent = widget.master
+        options = {name: widget.cget(name) for name in (
+            'font', 'state', 'textvariable', 'values', 'width',
+            'height', 'justify', 'exportselection', 'takefocus', 'style',
+        )}
+        geometry = widget.pack_info()
+        siblings = parent.pack_slaves()
+        index = siblings.index(widget)
+        if index + 1 < len(siblings):
+            geometry['before'] = siblings[index + 1]
+        padding = self._packed.pop(widget, {})
+        try:
+            had_focus = widget.focus_get() == widget
+        except (KeyError, tk.TclError):
+            had_focus = False
+        widget.destroy()
+        replacement = ttk.Combobox(parent, **options)
+        replacement.pack(**geometry)
+        self._packed[replacement] = padding
+        replacement.bind('<<ComboboxSelected>>', callback)
+        replacement.selection_clear()
+        if had_focus:
+            replacement.focus_set()
+        return replacement
+
     def set(self, percent):
         if percent not in SCALE_PRESETS.values():
             raise ValueError('Unknown UI scale')

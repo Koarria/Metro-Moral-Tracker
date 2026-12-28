@@ -68,4 +68,27 @@ class ScaleTests(unittest.TestCase):
             widget.pack_configure.assert_called_with(padx=(4,8),pady=5)
             self.assertFalse(ui.set(100))
 
+    def test_recreate_combobox_keeps_values_state_and_pack_order(self):
+        ui=UIScale.__new__(UIScale)
+        widget,parent,sibling,replacement,callback=(Mock() for _ in range(5))
+        widget.master=parent
+        options={'font':'TkTextFont','state':'readonly','textvariable':'PY_VAR1',
+                 'values':('A','B'),'width':15,'height':10,'justify':'left',
+                 'exportselection':1,'takefocus':'ttk::takefocus','style':''}
+        widget.cget.side_effect=options.__getitem__
+        geometry={'in':parent,'side':'left','fill':'x','expand':1,'padx':8}
+        widget.pack_info.return_value=geometry.copy()
+        parent.pack_slaves.return_value=[widget,sibling]
+        widget.focus_get.return_value=widget
+        ui._packed={widget:{'padx':6}}
+        with patch('ui_scale.ttk.Combobox',return_value=replacement) as create:
+            self.assertIs(ui.recreate_combobox(widget,callback),replacement)
+            create.assert_called_once_with(parent,**options)
+        widget.destroy.assert_called_once()
+        replacement.pack.assert_called_once_with(**geometry,before=sibling)
+        replacement.bind.assert_called_once_with('<<ComboboxSelected>>',callback)
+        replacement.selection_clear.assert_called_once()
+        replacement.focus_set.assert_called_once()
+        self.assertEqual(ui._packed,{replacement:{'padx':6}})
+
 if __name__=='__main__':unittest.main()

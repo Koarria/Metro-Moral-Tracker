@@ -204,12 +204,24 @@ class App:
         if start_worker:
             self.worker=SampleWorker(self.q,self.stop);self.worker.start();root.after(100,self.drain)
     def change_ui_scale(self,_event=None):
+        # Wait until Tk's selection event has finished unposting the old
+        # popdown before destroying/recreating its native Combobox.
+        if _event is not None:
+            self.root.after_idle(self.change_ui_scale)
+            return
         percent=SCALE_PRESETS.get(self.scale_choice.get())
         if percent is not None:self.set_ui_scale(percent)
 
     def set_ui_scale(self,percent):
         self.scale_choice.set(scale_label(percent))
         if not self.ui.set(percent):return
+        # A fresh entry avoids the stale font baseline/cropped text seen when
+        # a Windows Combobox is resized while selected (200% -> 100%).
+        self.main_chapter_combo=self.ui.recreate_combobox(self.main_chapter_combo,self.select_chapter)
+        self.spoiler.mode_combo=self.ui.recreate_combobox(self.spoiler.mode_combo,self.spoiler._mode_changed)
+        self.scale_combo=self.ui.recreate_combobox(self.scale_combo,self.change_ui_scale)
+        if self.chapter_window is not None and self.chapter_window.winfo_exists():
+            self.chapter_combo=self.ui.recreate_combobox(self.chapter_combo,self.select_chapter)
         p=self.ui.px
         self.root.minsize(p(450),1)
         self.tree.column('p',width=p(55))
@@ -524,6 +536,42 @@ def self_test():
         app.set_ui_scale(100)
         assert not app.spoiler.visible and app.ui.font(10).cget('size')==base_font
         assert app.tree.column('p','width')==base_tree
+        # Regression: 200% -> 100% through the actual combobox selection event.
+        # The window is mapped so Windows Tk lays out native entries, not just
+        # their requested sizes. Ensure fresh controls, linked values, states
+        # and text bounding boxes all survive repeated scaling.
+        root.deiconify()
+        app.chapter_window.deiconify()
+        root.update()
+        def combos():
+            return (app.main_chapter_combo,app.spoiler.mode_combo,app.scale_combo,app.chapter_combo)
+        baseline=tuple(w.winfo_reqheight() for w in combos())
+        expected=(app.chapter_choice.get(),app.spoiler.mode_choice.get())
+        for percent in (200,100,133,200,100):
+            previous=combos()
+            app.scale_combo.focus_set()
+            app.scale_choice.set(scale_label(percent))
+            app.scale_combo.event_generate('<<ComboboxSelected>>',when='tail')
+            root.update()
+            assert app.ui.percent==percent
+            assert all(not w.winfo_exists() for w in previous)
+            assert all(w.winfo_exists() for w in combos())
+            assert app.main_chapter_combo.get()==expected[0]
+            assert app.chapter_combo.get()==expected[0]
+            assert app.spoiler.mode_combo.get()==expected[1]
+            assert app.scale_combo.get()==scale_label(percent)
+            assert app.main_chapter_combo.cget('state')=='disabled'
+            assert app.chapter_combo.cget('state')=='disabled'
+            assert app.scale_combo.cget('state')=='readonly'
+            assert not app.spoiler.visible
+            if percent==100:
+                assert tuple(w.winfo_reqheight() for w in combos())==baseline
+                for widget in combos():
+                    if widget.winfo_ismapped():
+                        x,y,width,height=widget.bbox(0)
+                        assert height>0 and y>=0 and y+height<=widget.winfo_height(), (widget,y,height,widget.winfo_height())
+        if sys.stdout is not None:
+            print('Combobox regression: 200% -> 100% and repeated preset changes passed',flush=True)
         app.close_chapters()
         app.toggle_details()
         app.toggle_details()
