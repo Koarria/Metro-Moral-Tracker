@@ -1,0 +1,759 @@
+{
+  "schema": 1,
+  "exe_sha256": "8b16746b2786ea3de533c8aec6fddb96de72633ef0b4234f6eb0eed1509adb31",
+  "source": "Original linked-instance catalog for the verified Steam executable",
+  "scope": "main_campaign",
+  "method": "Paired linked instances and prototypes; excludes debug and non-campaign comments; no graph reachability proof.",
+  "events": [
+    {
+      "comment": "karma_l00_1_balalaika_use",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l00_1_barracks_stay",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l00_1_cripple_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l00_1_guitar_use",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l00_1_slowpoke",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l00_2_ann_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l00_2_dead_body",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l00_2_hold_fire",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l00_2_train_end",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l01_prisoners_free",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l02_captive_kill",
+      "points": -6,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l02_fuhrer_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_1_captive_kill",
+      "points": -6,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_1_captive_spare",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_balcony_no_kill",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_farm_no_kill",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_hydro_no_kill",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_loot_no_kill",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_officer_kill",
+      "points": -6,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_officer_spare",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_talk_1",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_talk_2",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_talk_3",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_talk_4",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_vents_sewers",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_victim_kill",
+      "points": -6,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l03_2_victim_spare",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_1_arachnid_pasha_help",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_1_arachnid_pasha_off",
+      "points": -6,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_1_catacombs_follow",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_1_elevator_pasha_help",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_1_elevator_pasha_off",
+      "points": -6,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_1_elevator_stash",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_1_hold_fire",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_1_tunnel_follow",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_2_collector_find",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_2_duplet_find",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_2_hold_fire",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_2_pasha_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_2_phone_find",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_2_plane_search",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_2_swarm_aggro",
+      "points": -5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l04_2_swarm_calm",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_all_refugees_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_bar_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_critic_ammo_1",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_critic_ammo_2",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_dancers_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_dealer_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_lost_man_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_mothers_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_new_refugees_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_shadow_play",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_shower_voyeur",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l05_theatre_show",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_1_corbut_talk",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_2_civilian_kill",
+      "points": -10,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_2_secrets_visit",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_2_talk_1",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_2_talk_2",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_2_talk_3",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_2_talk_4",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_2_talk_5",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l06_2_talk_6",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_1_fence_stash",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_1_first_room",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_1_flooded_arachnid_room",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_1_flooded_watchmen_room",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_1_frozen_tunnel_train",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_1_ghosts",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_1_left_arachnid_room",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_1_process_room",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_2_broken_caravan",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_2_hostages_save",
+      "points": 5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_2_level_beggining",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_2_rape_prevent",
+      "points": 5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l07_2_refugees_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l08_aqua_hold_fire",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l09_bar_binge_drink",
+      "points": -3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l09_bar_drink",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l09_barman_compensate",
+      "points": 5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l09_bear_return",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l09_beggar_ammo",
+      "points": 1,
+      "instances": 2
+    },
+    {
+      "comment": "karma_l09_fisherman_steal",
+      "points": -2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l09_shoot_range",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l09_warehouse_no_kill",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l10_1_explorer",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l10_2_explorer",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l11_dying_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l11_ghost_no_shoot",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l11_helsing_find",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l11_hold_fire",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l11_nosalis_aggro",
+      "points": -2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l11_nosalis_calm",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l11_nosalis_no_kill",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l11_underground_church",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_ammo_find",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_doctor_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_grandpa_save",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_grandpa_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_infected_die",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_mask_keep",
+      "points": -10,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_mask_remove",
+      "points": 5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_smuggler_stash",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_1_stealth",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_2_ammo_find",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_2_doctors_1st_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_2_doctors_2nd_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_2_grandpa_insulin",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l12_2_hanza_soldier_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l13_1_khan_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l13_1_phone",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l13_2_dark_one_save",
+      "points": 5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l14_1_dark_one_clothes_talk",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l14_1_demon_watchmen_fight",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l14_2_bridge_middle",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l14_2_level_beginning",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l15_lesnitskiy_kill",
+      "points": -10,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l15_lesnitskiy_spare",
+      "points": 5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l15_secrets_visit_1",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l15_secrets_visit_2",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l15_secrets_visit_3",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l15_secrets_visit_4",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l16_baby_demon_kill",
+      "points": -2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l16_baby_demon_spare",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l16_demon_aggro",
+      "points": -2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l16_demon_calm",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l16_visions_find",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l16_visions_hold_fire",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l16_watchmen_aggro",
+      "points": -1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l16_watchmen_calm",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_catacombs_watch_aggro",
+      "points": -2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_catacombs_watch_calm",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_pasha_off",
+      "points": -10,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_pasha_save",
+      "points": 5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_storm_watch_kill",
+      "points": -2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_storm_watch_spare",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_temple_visit",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_temple_watch_aggro",
+      "points": -2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l17_temple_watch_calm",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l18_bear_dead",
+      "points": -6,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l18_bear_save",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l18_forest_calm",
+      "points": 3,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l18_shop_visit",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l18_swamp_calm",
+      "points": 2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l18_watchmen_aggro",
+      "points": -2,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l18_weapon_find",
+      "points": 1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l19_moskvin_reveal",
+      "points": 5,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l20_wounded_kill",
+      "points": -1,
+      "instances": 1
+    },
+    {
+      "comment": "karma_l20_wounded_spare",
+      "points": 1,
+      "instances": 1
+    }
+  ]
+}
