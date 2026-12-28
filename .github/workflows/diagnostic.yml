@@ -1,0 +1,37 @@
+name: German in-game diagnostic (1.4.1)
+
+on:
+  push:
+    branches: ['diagnostic/v1.4.1-de']
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13.12'
+          architecture: x64
+      - name: Verify translation and catalog parity
+        run: python ingame/verify_localization.py
+      - name: Configure German diagnostic DLL
+        run: cmake -S ingame -B ingame/build-diag -A x64 -DMETRO_HUD_ENGLISH=OFF -DMETRO_DIAGNOSTICS=ON
+      - name: Build native DLL and tests
+        run: cmake --build ingame/build-diag --config Release
+      - name: Run C++ regression tests
+        run: ctest --test-dir ingame/build-diag -C Release --output-on-failure
+      - name: Verify log and package diagnostic DLL
+        run: python ingame/pack_diagnostic.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Metro_Moral_Tracker_Ingame_DE_Diagnose_1.4.1
+          path: ingame/dist-diagnostic/
+          if-no-files-found: error
+          retention-days: 30

@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include "hud.h"
 #include "render_surface.h"
+#include "diagnostics.h"
 
 using Microsoft::WRL::ComPtr;
 bool renderer_test_draw(IDXGISwapChain* sc,UINT flags,std::uint64_t now);
@@ -110,6 +111,12 @@ struct Device {
 };
 
 int main() {
+#ifdef METRO_DIAGNOSTICS
+    diag::start(GetModuleHandleW(nullptr),false);
+    diag::note("QA_LIMIT",0,"repeat");
+    diag::note("QA_LIMIT",0,"repeat");
+    diag::note("QA_LIMIT",0,"changed");
+#endif
     try {
         Window w; Device d;
         auto intro=d.chain(w.h,1280,720);
@@ -153,6 +160,10 @@ int main() {
         d2.verify_frame(second.Get(),1500,true);
         assert(initCount==4);
         renderer_test_reset();
+#ifdef METRO_DIAGNOSTICS
+        diag::heartbeat();
+        diag::finish_test();
+#endif
         std::cout<<"DX11 WARP frames: intro->1440p menu, resize, same-size replacement, new device/window, hidden HUD, retry; pixel and render-target restoration verified\n";
         return 0;
     } catch(const std::exception& e) {
