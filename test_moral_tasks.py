@@ -65,6 +65,22 @@ class TaskTests(unittest.TestCase):
         self.assertIn('l06_2',CHAPTER_NOTES)
         d6=chapter_tasks([], 'l20')
         self.assertTrue(all(r['confidence']=='id' for r in d6))
+    def test_revolution_route_and_exact_progress_after_reordering(self):
+        prefix = 'karma_l06_2_'
+        order = ['talk_1','talk_2','talk_5','talk_6','talk_3','talk_4','secrets_visit','civilian_kill']
+        rows = chapter_tasks([record(prefix+'talk_5',1),record(prefix+'civilian_kill',-10)],'l06_2')
+        self.assertEqual([r['comment'] for r in rows],[prefix+c for c in order])
+        self.assertEqual([r['status'] for r in rows],
+                         ['open','open','done','open','open','open','open','penalty'])
+        self.assertEqual([r['points'] for r in rows], [1]*7+[-10])
+        self.assertEqual([r['confidence'] for r in rows],
+                         ['guide']*4+['approx']*3+['guide'])
+        self.assertEqual(chapter_task_summary(rows)['positive_max'],7)
+        self.assertEqual(chapter_task_summary(rows)['positive_points'],1)
+        self.assertEqual(chapter_task_summary(rows)['negative_done'],1)
+        self.assertEqual(json.loads(HINT_PATH.read_text(encoding='utf-8')),
+                         json.loads((HINT_PATH.parent/'ingame/moral_hints.json').read_text(encoding='utf-8')))
+
     def test_reject_incomplete_or_duplicate_hint_file(self):
         data=json.loads(HINT_PATH.read_text(encoding='utf-8'))
         with TemporaryDirectory() as d:

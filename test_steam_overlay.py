@@ -52,6 +52,21 @@ class OverlayTests(unittest.TestCase):
         self.assertEqual(params('test&label=1')['label'], ['0'])
         self.assertEqual(params('test&label=1')['suffix'], ['test&label=1'])
 
+    def test_webcam_prefix_suffix_roundtrip_and_limit(self):
+        base = 'http://127.0.0.1:8765/'
+        def params(prefix, suffix, label=False):
+            return parse_qs(urlsplit(webcam_url(base, prefix=prefix, suffix=suffix,
+                                              label=label)).query, keep_blank_values=True)
+        self.assertEqual(params('  Erhalten: & <b> 🎉  ', 'für\n das Ende')['prefix'],
+                         ['Erhalten: & <b> 🎉'])
+        self.assertEqual(params('  Erhalten: & <b> 🎉  ', 'für\n das Ende')['suffix'],
+                         ['für das Ende'])
+        self.assertEqual(params('🎉' * 65, 'W' * 65)['prefix'], ['🎉' * 64])
+        self.assertEqual(params('🎉' * 65, 'W' * 65)['suffix'], ['W' * 64])
+        self.assertEqual(params('', '', True)['prefix'], [''])
+        self.assertNotIn('prefix', parse_qs(urlsplit(webcam_url(base,label=True)).query))
+        self.assertEqual(params('x&label=1','y')['label'], ['0'])
+
     def test_all_chapters_have_exact_current_tasks(self):
         for chapter in CHAPTERS:
             data = live_snapshot([], {'chapter_id':chapter})

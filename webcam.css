@@ -29,7 +29,7 @@ body {
   background: transparent;
 }
 #counter.with-label { font-size: min(var(--counter-size), 9.5vw, 75vh); }
-#counter.with-suffix { font-size: min(var(--counter-size), 75vh); flex-shrink: 0; }
+#counter.with-custom-text { font-size: min(var(--counter-size), 75vh); flex-shrink: 0; }
 #counter.outline {
   -webkit-text-stroke: 2px #000000;
   paint-order: stroke fill;

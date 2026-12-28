@@ -37,9 +37,9 @@ Primäre Guide-Abgleiche:
   Auslösebedingung noch nicht in zugänglichen Guides gefunden.
 
 Die Beschreibungen sind je Zeile mit Quellenkürzeln und einem
-Qualitätswert in moral_hints.json gepflegt. 109 IDs haben eine
+Qualitätswert in moral_hints.json gepflegt. Vor v1.5.3 hatten 109 IDs eine
 plausible direkte Entsprechung (beschreibende ID und Guide),
-35 sind mit „≈“ markiert (vorläufige Zuordnung oder unsicherer Detail-
+35 waren mit „≈“ markiert (vorläufige Zuordnung oder unsicherer Detail-
 Trigger), 6 mit „?“ (nur interne ID, Ort/Bedingung nicht bestätigt).
 „guide“ bedeutet Übereinstimmung der Beschreibung mit der Quelle,
 nicht verifizierter Einzelspieltest. Ältere Guides können zusätzliche
@@ -93,3 +93,32 @@ auf Ausblenden. Die Kapitelerkennung aus P21 wurde vom Nutzer bestätigt.
 - Nur lokale HTTP-Seite auf 127.0.0.1; getestete Host- und Pfadbeschränkungen, kein externer Zugriff durch den Server.
 - Automatische Abfragen, Kapitelwechsel, Spielstand-Rollback, fehlende Daten, aktuelle Kapitel-Aufgaben und Spoiler-Modi automatisiert geprüft.
 - Der Steam-Browser-Prototyp mit angeheftetem Fenster und laufender Anzeige wurde vom Nutzer im Spiel bestätigt. Die integrierte Variante muss noch live im Spiel geprüft werden.
+
+
+## v1.5.3: Revolution – statischer Skript-/Guide-Abgleich
+
+Quelle R: eigene Analyse der Revolution-Leveldaten des unterstützten
+Steam-Builds (content09.vfs0 / content10.vfs0) und zugehöriger
+Dialogreferenzen; keine Einzelprüfung im laufenden Spiel. Redux-Guide A
+beschreibt die sechs Gespräche in Spielreihenfolge (Abschnitt Revolution,
+Moral Points 45–50). Die interne Nummerierung entspricht nicht dieser Reihenfolge.
+
+| Interne ID (karma_l06_2_…) | Verknüpftes Signal | Zuordnung | Status |
+| --- | --- | --- | --- |
+| talk_1 | kolia_dialog_done | Funkmeldung | guide |
+| talk_2 | d16_10 | Frontlinie-Gespräch in der Kaserne | guide |
+| talk_5 | sc2_6 | Kranführer / Arbeit | guide |
+| talk_6 | zc_fin_2 | Vier Prüfungen im Wasserraum | guide |
+| talk_3 | patrol_1_go | Gespräch nach Ventilator / Lager | approx |
+| talk_4 | fin_8 | MG-Schütze am Ende | approx |
+| secrets_visit | ach_old_school | Zwei verknüpfte Bereichstrigger, genaue Auslösung offen | approx |
+
+Die Signale wurden statisch den Ereignisempfängern zugeordnet; die
+Dialogreferenzen liefern zusätzliche Indizien, beweisen aber nicht jeden
+tatsächlichen Ausführungszweig. Das Geheimnis hat weiterhin keinen
+bestätigten konkreten Lösungsweg. Kein zusätzlicher Moralpunkt für
+„unsichtbarer Soldat“ aufgenommen: der Redux-Guide unterscheidet den
+Erfolg ausdrücklich von einer Moralpunktvergabe. Alle Werte bleiben
+unverändert (+7, -10 für Revolution; Korbut separat).
+
+Aktueller Katalog: 113 guide, 32 approx, 5 id (150 IDs).

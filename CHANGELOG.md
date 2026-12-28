@@ -1,11 +1,16 @@
-# Metro Moral Tracker 1.5.2
+# Metro Moral Tracker 1.5.3
 
-## OBS webcam – custom suffix text
+## OBS webcam – freely customizable text
 
-- New optional **Zusatztext** field (up to 64 characters) after the live counter. Example: **Erhalten 42 / 110 für das gute Ende**.
-- The suffix uses the selected color and outline. The text automatically scales down to fit on one line.
-- Existing OBS URLs work unchanged; leaving the field empty preserves the previous display. Each OBS source stores its own suffix in its URL.
-- The normal tracker and both in-game mods are unchanged.
+- The fixed “Erhalten” checkbox is replaced by **Text davor** (text before the score) and **Text danach** (text after the score), each optional and up to 64 Unicode characters.
+- Example: **Moral points: 42 / 110 for the good ending**. Both texts use the selected color, size and outline; the entire line automatically fits the OBS source.
+- Existing OBS URLs, including `label=1` and `suffix=`, remain compatible. Copy the new URL into OBS to apply changes.
+
+## Revolution – revised moral tasks (all four downloads)
+
+- All six conversation hints now describe individual locations/dialogues, arranged in game-route order rather than internal ID order.
+- Four mappings are supported by static level-script and guide comparison; two remain explicitly provisional. The secret's exact trigger requirements are still unresolved.
+- Shared German / English catalogs are synchronized. No changes to event IDs, points, threshold, game-memory reading, renderer or hotkeys. No individual in-game verification of the new hints yet.
 
 ## Browser Overlay – renamed in 1.5.1
 
@@ -18,7 +23,7 @@
 
 The Browser Overlay EXE now offers a second lightweight web page designed for placement above a webcam in OBS Studio. The original full tracker remains available.
 
-- Displays the live signed moral total and ending threshold (e.g. 42 / 110), with optional German “Erhalten” label and, since 1.5.2, custom suffix text.
+- Displays the live signed moral total and ending threshold (e.g. 42 / 110), with independently customizable text before and after the score.
 - Fully transparent background; customizable font color and size, optional black outline.
 - Generate and copy the OBS URL directly from the overlay launcher. Design settings are stored in the URL (independent per OBS Browser source); no settings file or logs.
 - The compact counter uses only derived score/threshold data, never chapter hints. Unavailable data displays a dash rather than a stale score.

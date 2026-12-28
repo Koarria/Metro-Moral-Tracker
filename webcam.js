@@ -1,8 +1,8 @@
 'use strict';
 
-const DEFAULT_STYLE = Object.freeze({color: '#ffffff', size: 52, label: false, outline: true, suffix: ''});
+const DEFAULT_STYLE = Object.freeze({color: '#ffffff', size: 52, label: false, outline: true, prefix: '', suffix: ''});
 
-function cleanSuffix(value) {
+function cleanText(value) {
   // Same one-line, Unicode code-point limit as the launcher.
   const text = (value || '').replace(/[\x00-\x20\x7f-\x9f\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/gu, ' ');
   return Array.from(text.trim()).slice(0, 64).join('').trimEnd();
@@ -16,9 +16,10 @@ function parseStyle(search) {
   return {
     color: /^[0-9a-f]{6}$/i.test(color) ? '#' + color.toLowerCase() : DEFAULT_STYLE.color,
     size: size >= 16 && size <= 160 ? size : DEFAULT_STYLE.size,
-    label: p.get('label') === '1',
+    label: !p.has('prefix') && p.get('label') === '1',
     outline: p.get('outline') !== '0',
-    suffix: cleanSuffix(p.get('suffix'))
+    prefix: p.has('prefix') ? cleanText(p.get('prefix')) : '',
+    suffix: cleanText(p.get('suffix'))
   };
 }
 
@@ -28,7 +29,8 @@ function counterText(snapshot, style) {
   const live = snapshot && snapshot.available === true && Number.isSafeInteger(snapshot.score);
   const target = snapshot && Number.isSafeInteger(snapshot.threshold) && snapshot.threshold > 0
     ? snapshot.threshold : 110;
-  return (style.label ? 'Erhalten ' : '') + (live ? String(snapshot.score) : '—') + ' / ' + target
+  const prefix = style.prefix || (style.label ? 'Erhalten' : '');
+  return (prefix ? prefix + ' ' : '') + (live ? String(snapshot.score) : '—') + ' / ' + target
     + (style.suffix ? ' ' + style.suffix : '');
 }
 
@@ -43,7 +45,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (style.outline) counter.classList.add('outline');
   if (style.label) counter.classList.add('with-label');
 
-  // Preserve the original sizing without a suffix. Otherwise measure the
+  // Preserve the original sizing without custom text. Otherwise measure the
   // actual rendered line so the whole label fits, even with wide characters.
   function fit() {
     counter.style.removeProperty('font-size');
@@ -65,8 +67,9 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     counter.style.fontSize = Math.max(1, Math.floor(low * 10) / 10) + 'px';
   }
-  if (style.suffix) {
-    counter.classList.add('with-suffix');
+  const hasCustomText = Boolean(style.prefix || style.suffix);
+  if (hasCustomText) {
+    counter.classList.add('with-custom-text');
     window.addEventListener('resize', fit);
   }
 
@@ -74,7 +77,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const value = counterText(snapshot, style);
     if (counter.textContent !== value) {
       counter.textContent = value;
-      if (style.suffix) fit();
+      if (hasCustomText) fit();
     }
   }
 

@@ -1,4 +1,6 @@
-# Metro Moral Tracker – Ingame-Mod 1.1.1
+# Metro Moral Tracker – Ingame-Mod 1.1.2
+
+**Neu in 1.1.2:** überarbeitete Revolution-Hinweise in Spielreihenfolge; Punktwerte und HUD-Verhalten unverändert. Zwei Gesprächszuordnungen und der Geheimnistrigger sind weiterhin vorläufig.
 
 Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Redux** (Windows x64, DirectX 11). Kein zweites Programm und kein Steam-Browser erforderlich. Die beiden externen Tracker bleiben separat nutzbar. Eine eigenständige [englische Fassung](README.en.md) steht ebenfalls im gemeinsamen Release bereit.
 

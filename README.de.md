@@ -40,14 +40,14 @@ Port 8765 muss frei sein. Nur bei Nutzung des Steam-Ingame-Browsers muss das Ste
 ## OBS – kompakter Webcam-Zähler
 
 1. Die aktuelle `Metro_Moral_Tracker_Browser_Overlay.exe` starten und geöffnet lassen.
-2. Unter **OBS-WEBCAM** Schriftfarbe, Schriftgröße (16–160 px), optional „Erhalten“, die schwarze Kontur und **Zusatztext** (bis zu 64 Zeichen) einstellen.
+2. Unter **OBS-WEBCAM** Schriftfarbe, Schriftgröße (16–160 px), die schwarze Kontur und **Text davor** sowie **Text danach** (je bis zu 64 Zeichen) einstellen.
 3. **OBS-URL kopieren** anklicken. Ohne Anpassung geht auch `http://127.0.0.1:8765/webcam`.
 4. In OBS Studio eine **Browser-Quelle** hinzufügen, die kopierte URL einfügen und als Ausgangsgröße **640 × 128** einstellen. „Lokale Datei“ muss deaktiviert sein; kein eigenes CSS nötig.
 5. Die Quelle über der Webcam platzieren und in der Szene positionieren bzw. skalieren. Bei einer größeren Schrift ggf. die Browser-Quellengröße erhöhen. Nach einer Designänderung die neu kopierte URL in OBS einfügen.
 
-Beispiel: Als Zusatztext `für das gute Ende` eintragen. Mit aktiviertem „Erhalten“ erscheint **Erhalten 42 / 110 für das gute Ende**; ohne Häkchen **42 / 110 für das gute Ende**. Längerer Text wird automatisch verkleinert, damit er in eine Zeile passt. Ein leeres Feld lässt die bisherige Anzeige unverändert.
+Beispiel: In **Text davor** `Erhalten:` und in **Text danach** `für das gute Ende` eintragen. Anzeige: **Erhalten: 42 / 110 für das gute Ende**. Beide Felder sind unabhängig, können leer bleiben und werden bei Bedarf automatisch verkleinert. Alte OBS-URLs mit `label=1` behalten das bisherige „Erhalten“.
 
-Die Ansicht zeigt den live aktualisierten Nettopunktestand (erhaltene minus verlorene Punkte), die Endingschwelle und auf Wunsch den eigenen Zusatztext, z. B. **42 / 110** oder **Erhalten 42 / 110**. Kein Hintergrund, keine weiteren Daten oder Spoiler; die schwarze Textkontur ist abschaltbar. Ohne aktuelle Spieldaten wird **— / 110** statt eines alten oder falschen Punktestands angezeigt. Die URL speichert das Design unabhängig je Browser-Quelle in OBS, nicht in der EXE. Die vollständige Browser-Ansicht unter `http://127.0.0.1:8765/` bleibt unverändert. Beide Ansichten können gleichzeitig geöffnet sein und verwenden denselben lokalen Tracker. Kein zusätzlicher Download oder separater Server nötig; funktioniert auf demselben PC wie die EXE.
+Die Ansicht zeigt den live aktualisierten Nettopunktestand (erhaltene minus verlorene Punkte), die Endingschwelle und auf Wunsch eigene Texte davor und danach. Kein Hintergrund, keine weiteren Daten oder Spoiler; die schwarze Textkontur ist abschaltbar. Ohne aktuelle Spieldaten wird **— / 110** statt eines alten oder falschen Punktestands angezeigt. Die URL speichert das Design unabhängig je Browser-Quelle in OBS, nicht in der EXE. Die vollständige Browser-Ansicht unter `http://127.0.0.1:8765/` bleibt unverändert. Beide Ansichten können gleichzeitig geöffnet sein und verwenden denselben lokalen Tracker. Kein zusätzlicher Download oder separater Server nötig; funktioniert auf demselben PC wie die EXE.
 
 ## Anzeige – normaler Tracker
 

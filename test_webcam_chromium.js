@@ -166,6 +166,15 @@ test('real Chromium: transparent pixels, colors, layout, live net points and sta
     const literal='<b>Good & Ending</b>';
     await check('/webcam?suffix='+encodeURIComponent(literal),'-123 / 110 '+literal,'rgb(255, 255, 255)',null);
     assert.equal(await evaluate('document.getElementById("counter").children.length'),0);
+    const prefix='Moralpunkte: <b> & 🎉';
+    await check('/webcam?prefix='+encodeURIComponent(prefix)+'&suffix='+encodeURIComponent(suffix),
+                prefix+' -123 / 110 '+suffix,'rgb(255, 255, 255)',null);
+    assert.equal(await evaluate('document.getElementById("counter").children.length'),0);
+    await check('/webcam?prefix='+encodeURIComponent('W'.repeat(64))+'&size=160',
+                'W'.repeat(64)+' -123 / 110','rgb(255, 255, 255)',null);
+    await check('/webcam?prefix='+encodeURIComponent('W'.repeat(64))+'&suffix='+encodeURIComponent('W'.repeat(64))+'&size=160',
+                'W'.repeat(64)+' -123 / 110 '+'W'.repeat(64),'rgb(255, 255, 255)',null);
+    await check('/webcam?label=1&prefix=','-123 / 110','rgb(255, 255, 255)',52);
     assert.deepEqual(exceptions,[]);
     console.log('Verified transparent PNG pixels, unclipped text and customized styles in a real browser.');
   }finally{

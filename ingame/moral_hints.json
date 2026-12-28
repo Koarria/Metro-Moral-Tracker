@@ -6,11 +6,12 @@
     "B": "Steam – Metro Last Light Moral Points (BLERGH; älterer Guide, Abweichungen zur Redux möglich): https://steamcommunity.com/sharedfiles/filedetails/?id=364665025",
     "H": "HubPages – How to Get the Good Ending in Metro: Last Light: https://discover.hubpages.com/games-hobbies/How-To-Get-The-Good-Ending-In-Metro-Last-Light",
     "O": "Eigene Spielstand-Messungen (belegen Ereignis-IDs und Werte, nicht jeden Auslösezeitpunkt)",
-    "ID": "Interne Bezeichnung aus dem Kapitelkatalog; keine eindeutige externe Beschreibung gefunden"
+    "ID": "Interne Bezeichnung aus dem Kapitelkatalog; keine eindeutige externe Beschreibung gefunden",
+    "R": "Eigene statische Analyse der Revolution-Levelskripte und Dialogreferenzen des unterstützten Steam-Builds; kein Einzelspieltest."
   },
   "chapter_notes": {
     "l03_2": "Die vier nummerierten Gespräche sind nicht einzeln im Spiel geprüft. Plausible Zuordnung laut Guide: Übergriff zu Beginn, Waffenspind, Mechaniker oben, Wachen bei Pawels Hinrichtung. Die Buchung pro interner ID ist exakt; die Zuordnung zum Gesprächstext ist vorläufig. Die drei +2-Sektorboni sind getrennte Ereignisse.",
-    "l06_2": "Sechs Gesprächsstellen (Reihenfolge im Guide, keine sichere ID-Zuordnung): (1) Funkmeldung unterhalb des Bombenraums; (2) zwei Soldaten im Lager über Frontline; (3) Kranführer in der Zughalle; (4) Mechaniker bei allen vier Prüfungen im Wasserraum begleiten; (5) Soldaten nach Durchgang durch den großen Ventilator; (6) MG-Schütze und Soldat im letzten Gang. Warte jede Unterhaltung ab. Die folgenden IDs sind einzeln messbar, aber bis auf die plausible Nr. 1 noch keinem bestimmten Gespräch sicher zugeordnet.",
+    "l06_2": "Die sechs Gesprächshinweise folgen der Spielroute. Die Zuordnung beruht auf Levelskript- und Guide-Abgleich, nicht auf einem Einzelspieltest. Beim Geheimnis ist die genaue Auslösebedingung noch offen.",
     "l18": "Die zwei Ruhe-Boni im Sumpf/Wald sind im internen Katalog getrennt; die genaue Abgrenzung ist nicht im Einzeltest bestätigt.",
     "l09": "Beide Bettler verwenden dieselbe Ereignis-ID; der Tracker zählt 0/2, 1/2 oder 2/2. Er kann nicht sicher sagen, welcher von beiden bereits eine Spende erhalten hat.",
     "l20": "Die zwei D6-Ereignisse stehen im Spielkatalog. Der Auslösezeitpunkt bzw. die Erreichbarkeit vor der Ending-Prüfung sind nicht nachgewiesen."
@@ -520,66 +521,71 @@
     },
     {
       "comment": "karma_l06_2_talk_1",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
         "B",
-        "O"
+        "R"
       ],
-      "hint": "Gespräch 1: vermutlich die Funkmeldung des Soldaten, der vom Bombenraum die Treppen hinuntergeht. Ausreden lassen."
+      "hint": "Dem Soldaten vom Bombenraum die Treppe hinunter folgen. Nahe der Gegensprechanlage warten, bis seine Funkmeldung beendet ist."
     },
     {
       "comment": "karma_l06_2_talk_2",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
-        "B"
+        "B",
+        "R"
       ],
-      "hint": "Gesprächstrigger 2: genaue Nummernzuordnung nicht bestätigt. Siehe die sechs Gespräche im Kapitelhinweis."
+      "hint": "In den Kasernen beim Lagerraum die beiden Soldaten über die Ereignisse an der Frontlinie (Metro 2033) reden lassen."
+    },
+    {
+      "comment": "karma_l06_2_talk_5",
+      "confidence": "guide",
+      "sources": [
+        "A",
+        "B",
+        "R"
+      ],
+      "hint": "In der Halle mit dem gepanzerten Zug beim Kranführer und dem zweiten Soldaten warten, bis sie über die Arbeit und ihre Raucherpause gesprochen haben."
+    },
+    {
+      "comment": "karma_l06_2_talk_6",
+      "confidence": "guide",
+      "sources": [
+        "A",
+        "B",
+        "R"
+      ],
+      "hint": "Die Mechaniker im Wasserraum unentdeckt begleiten. Alle vier Prüfungen abwarten, bis sie fertig sind und von einer Raucherpause sprechen."
     },
     {
       "comment": "karma_l06_2_talk_3",
       "confidence": "approx",
       "sources": [
         "A",
-        "B"
+        "B",
+        "R"
       ],
-      "hint": "Gesprächstrigger 3: genaue Nummernzuordnung nicht bestätigt. Siehe die sechs Gespräche im Kapitelhinweis."
+      "hint": "Nach dem großen Ventilator die zwei Soldaten unterhalb des Laufstegs belauschen. Vermutlich das Gespräch über Lieferungen im Lager; die genaue Zuordnung ist noch nicht im Spiel geprüft."
     },
     {
       "comment": "karma_l06_2_talk_4",
       "confidence": "approx",
       "sources": [
         "A",
-        "B"
+        "B",
+        "R"
       ],
-      "hint": "Gesprächstrigger 4: genaue Nummernzuordnung nicht bestätigt. Siehe die sechs Gespräche im Kapitelhinweis."
-    },
-    {
-      "comment": "karma_l06_2_talk_5",
-      "confidence": "approx",
-      "sources": [
-        "A",
-        "B"
-      ],
-      "hint": "Gesprächstrigger 5: genaue Nummernzuordnung nicht bestätigt. Siehe die sechs Gespräche im Kapitelhinweis."
-    },
-    {
-      "comment": "karma_l06_2_talk_6",
-      "confidence": "approx",
-      "sources": [
-        "A",
-        "B"
-      ],
-      "hint": "Gesprächstrigger 6: genaue Nummernzuordnung nicht bestätigt. Siehe die sechs Gespräche im Kapitelhinweis."
+      "hint": "Nach der letzten großen Lagerhalle durch die Tür gehen und das Gespräch zwischen MG-Schütze und Soldat belauschen. Die genaue Zuordnung ist noch nicht im Spiel geprüft."
     },
     {
       "comment": "karma_l06_2_secrets_visit",
-      "confidence": "id",
+      "confidence": "approx",
       "sources": [
-        "ID"
+        "R"
       ],
-      "hint": "Versteckte Nebenbereiche im Industriekomplex erkunden. Das konkrete Versteck bzw. die Kombination ist nicht bestätigt."
+      "hint": "Versteckte Nebenbereiche im Industriekomplex erkunden. Zwei interne Bereichstrigger sind mit dem Ereignis verknüpft; die genauen Zugänge und die erforderliche Kombination sind noch nicht bestätigt."
     },
     {
       "comment": "karma_l06_2_civilian_kill",

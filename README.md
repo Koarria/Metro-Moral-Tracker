@@ -15,7 +15,7 @@ A desktop, browser overlay or native in-game HUD companion for **Metro: Last Lig
 - Event details, chapter overview and always-on-top desktop mode. These are desktop-only features.
 - UI scaling presets: 1080p (100%), 1440p (133%), 2160p (200%) — in the desktop EXE.
 - Separate Browser Overlay EXE with live points, automatic chapter recognition, forecast and optional chapter tasks. No code injection.
-- OBS webcam counter: transparent text only, with customizable text color, size, optional label, suffix text and outline.
+- OBS webcam counter: transparent text only, with customizable text color, size, custom prefix and suffix text, and outline.
 
 ## Choose one of four Windows downloads
 
@@ -55,11 +55,11 @@ The port 8765 must be available. The Steam overlay must be enabled only if using
 ### OBS webcam counter
 
 1. Run the latest `Metro_Moral_Tracker_Browser_Overlay.exe` and leave it running.
-2. In **OBS-WEBCAM**, choose text color (**Schriftfarbe**), text size (16–160 px), optional label (**„Erhalten“ anzeigen**) optional black outline (**Schwarze Kontur**) and custom suffix (**Zusatztext**, up to 64 characters).
+2. In **OBS-WEBCAM**, choose text color (**Schriftfarbe**), text size (16–160 px), optional black outline (**Schwarze Kontur**), and your own text before (**Text davor**) and after (**Text danach**) the score (up to 64 characters each).
 3. Click **OBS-URL kopieren**, or use `http://127.0.0.1:8765/webcam` for the defaults.
 4. In OBS add a **Browser** source. Paste the URL, disable Local file, set a starting width of **640** and height of **128**, and place/scale the source above your webcam. Increase source dimensions if necessary for larger type. No custom CSS required. When changing the design, paste the newly generated URL into OBS.
 
-The webcam source displays the live signed moral total (points gained minus points lost) and the 110-point threshold: **42 / 110**, or **Erhalten 42 / 110** with the optional German label. For example, enter `for the good ending` into **Zusatztext** to show **42 / 110 for the good ending**. The optional suffix follows the score and shares its color and outline; the font automatically gets smaller to fit longer text on one line. Leave the field empty to keep the previous display. The background is fully transparent; no spoilers, controls or panels are rendered. If live data are unavailable, the source shows **— / 110** instead of stale data. The URL keeps each OBS source's style independently, so the design remains stored in OBS. The full browser page and webcam counter can run simultaneously from the same EXE/server on the same PC. No additional program or game modification required.
+The webcam source displays the live signed moral total (points gained minus points lost) and the 110-point threshold: **42 / 110**. For example, enter `Moral points:` in **Text davor** and `for the good ending` in **Text danach** to show **Moral points: 42 / 110 for the good ending**. Either field can be left empty. Both share the selected color and outline; custom text is automatically scaled down to fit on one line. Existing OBS URLs with `label=1` still display the old German label. The background is fully transparent; no spoilers, controls or panels are rendered. If live data are unavailable, the source shows **— / 110** instead of stale data. The URL keeps each OBS source's style independently, so the design remains stored in OBS. The full browser page and webcam counter can run simultaneously from the same EXE/server on the same PC. No additional program or game modification required.
 
 The two external EXEs have a German interface and German task hints; the native in-game HUD is available in both German and English. Windows 11 x64 and the following Steam build are supported. Other releases, DLCs and game versions are not verified.
 

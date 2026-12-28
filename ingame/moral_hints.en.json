@@ -6,11 +6,12 @@
     "B": "Steam - Metro Last Light Moral Points (BLERGH; older guide, Redux may differ): https://steamcommunity.com/sharedfiles/filedetails/?id=364665025",
     "H": "HubPages - How to Get the Good Ending in Metro: Last Light: https://discover.hubpages.com/games-hobbies/How-To-Get-The-Good-Ending-In-Metro-Last-Light",
     "O": "Own save-state measurements (confirm event IDs and values, not every trigger moment)",
-    "ID": "Internal name from the chapter catalog; no unambiguous external description found"
+    "ID": "Internal name from the chapter catalog; no unambiguous external description found",
+    "R": "Own static analysis of Revolution level scripts and dialogue references for the supported Steam build; no individual gameplay test."
   },
   "chapter_notes": {
     "l03_2": "The four numbered conversations have not been tested individually in the game. Plausible mapping according to the guide: the initial assault, the weapon locker, the mechanics upstairs, and the guards discussing Pavel's execution. Tracking is exact for each internal ID, but the mapping to the conversation is provisional. The three +2 sector bonuses are separate events.",
-    "l06_2": "Six conversations (guide order, no confirmed ID mapping): (1) radio report below the bomb room; (2) two soldiers in the storage area discussing Frontline; (3) crane operator in the train hall; (4) follow the mechanic through all four checks in the water room; (5) soldiers after passing through the large fan; (6) machine gunner and soldier in the final corridor. Wait for every conversation to finish. These IDs can be tracked individually, but apart from the plausible No. 1, none has been reliably assigned to a specific conversation.",
+    "l06_2": "The six conversation hints follow the level route. Mappings are based on level script and guide comparison, not individual gameplay tests. The exact secret trigger condition remains unresolved.",
     "l18": "The two peaceful-passage bonuses in the swamp and forest are distinct in the internal catalog. The exact boundary has not been confirmed in an individual test.",
     "l09": "Both beggars use the same event ID. The tracker counts 0/2, 1/2 or 2/2; it cannot tell which of the two has already received a donation.",
     "l20": "Both D6 events are present in the game catalog. Their trigger timing and availability before the ending check have not been established."
@@ -520,66 +521,71 @@
     },
     {
       "comment": "karma_l06_2_talk_1",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
         "B",
-        "O"
+        "R"
       ],
-      "hint": "Conversation 1: probably the radio report by the soldier walking down the stairs from the bomb room. Let him finish."
+      "hint": "Follow the guard downstairs from the bomb room. Stay near the intercom until he finishes his report."
     },
     {
       "comment": "karma_l06_2_talk_2",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
-        "B"
+        "B",
+        "R"
       ],
-      "hint": "Conversation trigger 2: the exact numbered mapping is unconfirmed. See the six conversations in the chapter note."
+      "hint": "In the barracks, listen to the two soldiers in the storage room discussing the events at Front Line (Metro 2033)."
+    },
+    {
+      "comment": "karma_l06_2_talk_5",
+      "confidence": "guide",
+      "sources": [
+        "A",
+        "B",
+        "R"
+      ],
+      "hint": "In the armored train hall, listen to the crane operator and the other soldier until they finish talking about their work and smoke break."
+    },
+    {
+      "comment": "karma_l06_2_talk_6",
+      "confidence": "guide",
+      "sources": [
+        "A",
+        "B",
+        "R"
+      ],
+      "hint": "Follow the mechanics in the water systems room without alerting them. Stay through all four checks until they finish and discuss taking a smoke break."
     },
     {
       "comment": "karma_l06_2_talk_3",
       "confidence": "approx",
       "sources": [
         "A",
-        "B"
+        "B",
+        "R"
       ],
-      "hint": "Conversation trigger 3: the exact numbered mapping is unconfirmed. See the six conversations in the chapter note."
+      "hint": "After the large fan, listen to the two soldiers below the walkway. Likely the warehouse delivery conversation; the exact mapping has not been tested in-game."
     },
     {
       "comment": "karma_l06_2_talk_4",
       "confidence": "approx",
       "sources": [
         "A",
-        "B"
+        "B",
+        "R"
       ],
-      "hint": "Conversation trigger 4: the exact numbered mapping is unconfirmed. See the six conversations in the chapter note."
-    },
-    {
-      "comment": "karma_l06_2_talk_5",
-      "confidence": "approx",
-      "sources": [
-        "A",
-        "B"
-      ],
-      "hint": "Conversation trigger 5: the exact numbered mapping is unconfirmed. See the six conversations in the chapter note."
-    },
-    {
-      "comment": "karma_l06_2_talk_6",
-      "confidence": "approx",
-      "sources": [
-        "A",
-        "B"
-      ],
-      "hint": "Conversation trigger 6: the exact numbered mapping is unconfirmed. See the six conversations in the chapter note."
+      "hint": "Beyond the final large warehouse, listen to the machine gunner and soldier talking past the door. The exact mapping has not been tested in-game."
     },
     {
       "comment": "karma_l06_2_secrets_visit",
-      "confidence": "id",
+      "confidence": "approx",
       "sources": [
-        "ID"
+        "R"
       ],
-      "hint": "Explore hidden side areas in the industrial complex. The specific stash or combination of locations is unconfirmed."
+      "hint": "Explore hidden side areas in the industrial complex. Two internal area triggers are linked to this event; their exact entrances and required combination remain unconfirmed."
     },
     {
       "comment": "karma_l06_2_civilian_kill",

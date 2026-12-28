@@ -24,6 +24,11 @@ def check():
     header = (ROOT / "src/catalog.h").read_text(encoding="utf-8")
     rows = TASK.findall(header)
     assert len(rows)==150
+    # Rendering order matters: scripted IDs need not follow the player's route.
+    external=json.loads((ROOT.parent / "moral_hints.json").read_text(encoding="utf-8"))
+    assert external == de
+    assert [json.loads(row[1]) for row in rows] == [e["comment"] for e in de["events"]] == [e["comment"] for e in en["events"]]
+    assert set(de["sources"]) == set(en["sources"])
     seen=set()
     for ch, ident, points, count, text_de, text_en, confidence in rows:
         ident, text_de, text_en, confidence = map(json.loads,(ident,text_de,text_en,confidence))

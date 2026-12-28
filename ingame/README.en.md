@@ -1,4 +1,6 @@
-# Metro Moral Tracker - In-game HUD 1.1.1 (English)
+# Metro Moral Tracker - In-game HUD 1.1.2 (English)
+
+**New in 1.1.2:** revised Revolution hints in route order; points and HUD behavior are unchanged. Two conversation mappings and the secret trigger remain provisional.
 
 A standalone English in-game HUD for the main campaign of **Metro: Last Light Redux** on 64-bit Windows (DirectX 11). No separate tracker or Steam browser is needed.
 

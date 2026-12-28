@@ -88,9 +88,9 @@ test('browser DOM updates score, marks tasks, hides on chapter change and reques
 const {parseStyle, counterText} = require('./webcam.js');
 
 test('webcam URL customizes and validates color, size, label and outline', () => {
-  assert.deepEqual(parseStyle(''),{color:'#ffffff',size:52,label:false,outline:true,suffix:''});
+  assert.deepEqual(parseStyle(''),{color:'#ffffff',size:52,label:false,outline:true,prefix:'',suffix:''});
   assert.deepEqual(parseStyle('?color=ABCDEF&size=72&label=1&outline=0'),
-                   {color:'#abcdef',size:72,label:true,outline:false,suffix:''});
+                   {color:'#abcdef',size:72,label:true,outline:false,prefix:'',suffix:''});
   assert.equal(parseStyle('?color=%23ff0099').color,'#ff0099');
   for(const color of ['red','123','ffffff;display:none','url(http://test)']) {
     assert.equal(parseStyle('?color='+encodeURIComponent(color)).color,'#ffffff');
@@ -119,6 +119,23 @@ test('webcam suffix supports Unicode, literal text and independent URLs', () => 
   assert.equal(counterText(snapshot,parse('<img src=x onerror=alert(1)>')),'42 / 110 <img src=x onerror=alert(1)>');
   assert.equal(counterText(snapshot,parse('')),'42 / 110');
   assert.equal(counterText(snapshot,parseStyle('')),'42 / 110');
+});
+
+test('custom prefix and suffix are independent, literal, bounded and compatible with old URLs', () => {
+  const snapshot = {available:true,score:42,threshold:110};
+  const parse = (prefix,suffix) => parseStyle('?'+new URLSearchParams({prefix,suffix}));
+  assert.equal(counterText(snapshot,parse('Goal:','points')),'Goal: 42 / 110 points');
+  assert.equal(counterText(snapshot,parse('Erhalten:','')),'Erhalten: 42 / 110');
+  assert.equal(counterText(snapshot,parse('','Good Ending')),'42 / 110 Good Ending');
+  assert.equal(counterText(snapshot,parse('','')),'42 / 110');
+  assert.equal(counterText(null,parse('Ziel:','Punkte')),'Ziel: — / 110 Punkte');
+  assert.equal(counterText(snapshot,parse('  Ä & <b> 🎉  ','  für\n das Ende ')),
+               'Ä & <b> 🎉 42 / 110 für das Ende');
+  assert.equal(parse('🎉'.repeat(65),'W'.repeat(65)).prefix,'🎉'.repeat(64));
+  assert.equal(parse('🎉'.repeat(65),'W'.repeat(65)).suffix,'W'.repeat(64));
+  assert.equal(counterText(snapshot,parseStyle('?label=1&prefix=Custom')),'Custom 42 / 110');
+  assert.equal(counterText(snapshot,parseStyle('?label=1&prefix=')),'42 / 110');
+  assert.equal(counterText(snapshot,parseStyle('?label=1')),'Erhalten 42 / 110');
 });
 
 test('webcam follows the net total, handles zero, negative, over-goal and unavailable scores', () => {

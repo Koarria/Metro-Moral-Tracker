@@ -38,17 +38,17 @@ RESOURCES = {
 # URL settings belong to each OBS scene/source, not a global config file.
 WEBCAM_DEFAULT_COLOR = '#ffffff'
 WEBCAM_DEFAULT_SIZE = 52
-WEBCAM_MAX_SUFFIX = 64
+WEBCAM_MAX_TEXT = 64
 
 
-def clean_webcam_suffix(value):
+def clean_webcam_text(value):
     # Keep one line of literal Unicode text, bounded independently of the URL.
     text = re.sub(r"[\x00-\x20\x7f-\x9f\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+", " ", value or "")
-    return text.strip(" ")[:WEBCAM_MAX_SUFFIX].rstrip(" ")
+    return text.strip(" ")[:WEBCAM_MAX_TEXT].rstrip(" ")
 
 
 def webcam_url(base, color=WEBCAM_DEFAULT_COLOR, size=WEBCAM_DEFAULT_SIZE,
-               label=False, outline=True, suffix=""):
+               label=False, outline=True, suffix="", prefix=None):
     color = str(color).removeprefix('#').lower()
     if not re.fullmatch(r'[0-9a-f]{6}', color):
         color = WEBCAM_DEFAULT_COLOR[1:]
@@ -58,7 +58,10 @@ def webcam_url(base, color=WEBCAM_DEFAULT_COLOR, size=WEBCAM_DEFAULT_SIZE,
         size = WEBCAM_DEFAULT_SIZE
     settings = {'color': color, 'size': size, 'label': int(bool(label)),
                 'outline': int(bool(outline))}
-    suffix = clean_webcam_suffix(suffix)
+    # Legacy label=1 URLs still work; an explicit prefix (even empty) takes precedence.
+    if prefix is not None:
+        settings['prefix'] = clean_webcam_text(prefix)
+    suffix = clean_webcam_text(suffix)
     if suffix:
         settings['suffix'] = suffix
     query = urlencode(settings)
@@ -256,7 +259,7 @@ class OverlayApp:
         tk.Frame(panel, bg='#414a4b', height=1).pack(fill='x', pady=(14, 12))
         tk.Label(panel, text='OBS-WEBCAM', font=('Segoe UI', 13, 'bold'),
                  bg=self.PANEL, fg=self.GREEN).pack(anchor='w')
-        tk.Label(panel, text='Punktestand mit optionalem Zusatztext, ohne Hintergrund.\n'
+        tk.Label(panel, text='Punktestand mit freiem Text davor und danach, ohne Hintergrund.\n'
                              'In OBS als Browser-Quelle hinzufügen (z. B. 640 × 128).',
                  font=('Segoe UI', 10), bg=self.PANEL, fg=self.FG,
                  justify='left').pack(anchor='w', pady=(6, 8))
@@ -274,31 +277,33 @@ class OverlayApp:
                     textvariable=self.webcam_size).pack(side='left')
         options = tk.Frame(panel, bg=self.PANEL)
         options.pack(fill='x', pady=(4, 4))
-        self.webcam_label = tk.BooleanVar(value=False)
         self.webcam_outline = tk.BooleanVar(value=True)
-        for text, variable in [('„Erhalten“ anzeigen', self.webcam_label),
-                               ('Schwarze Kontur', self.webcam_outline)]:
-            tk.Checkbutton(options, text=text, variable=variable, bg=self.PANEL,
-                           fg=self.FG, activebackground=self.PANEL,
-                           activeforeground=self.FG, selectcolor=self.BG,
-                           highlightthickness=0, borderwidth=0,
-                           font=('Segoe UI', 10)).pack(side='left', padx=(0, 12))
-        suffix_row = tk.Frame(panel, bg=self.PANEL)
-        suffix_row.pack(fill='x', pady=(0, 7))
-        tk.Label(suffix_row, text='Zusatztext (max. 64)', bg=self.PANEL, fg=self.FG,
-                 font=('Segoe UI', 10)).pack(side='left', padx=(0, 8))
+        tk.Checkbutton(options, text='Schwarze Kontur', variable=self.webcam_outline, bg=self.PANEL,
+                       fg=self.FG, activebackground=self.PANEL,
+                       activeforeground=self.FG, selectcolor=self.BG,
+                       highlightthickness=0, borderwidth=0,
+                       font=('Segoe UI', 10)).pack(side='left')
+        self.webcam_prefix = tk.StringVar(value='')
         self.webcam_suffix = tk.StringVar(value='')
-        ttk.Entry(suffix_row, textvariable=self.webcam_suffix, width=30,
-                  validate='key', validatecommand=(root.register(
-                      lambda text: len(text) <= WEBCAM_MAX_SUFFIX), '%P')
-                  ).pack(side='left', fill='x', expand=True)
+        text_fields = tk.Frame(panel, bg=self.PANEL)
+        text_fields.pack(fill='x', pady=(0, 7))
+        text_fields.columnconfigure(1, weight=1)
+        for index, (caption, variable) in enumerate((
+                ('Text davor (max. 64)', self.webcam_prefix),
+                ('Text danach (max. 64)', self.webcam_suffix))):
+            tk.Label(text_fields, text=caption, bg=self.PANEL, fg=self.FG,
+                     font=('Segoe UI', 10)).grid(row=index, column=0, sticky='w', padx=(0, 8), pady=2)
+            ttk.Entry(text_fields, textvariable=variable, width=30,
+                      validate='key', validatecommand=(root.register(
+                          lambda text: len(text) <= WEBCAM_MAX_TEXT), '%P')
+                      ).grid(row=index, column=1, sticky='ew', pady=2)
         self.webcam_address = tk.StringVar()
         obs_row = tk.Frame(panel, bg=self.PANEL)
         obs_row.pack(fill='x')
         ttk.Entry(obs_row, textvariable=self.webcam_address, state='readonly',
                   width=35).pack(side='left', fill='x', expand=True)
         ttk.Button(obs_row, text='OBS-URL kopieren', command=self.copy_webcam_url).pack(side='left', padx=(6, 0))
-        for variable in (self.webcam_size, self.webcam_label, self.webcam_outline, self.webcam_suffix):
+        for variable in (self.webcam_size, self.webcam_prefix, self.webcam_outline, self.webcam_suffix):
             variable.trace_add('write', self.update_webcam_url)
         self.update_webcam_url()
         tk.Label(panel, text='Nach Design-Änderungen die neue URL in OBS einfügen.',
@@ -322,7 +327,8 @@ class OverlayApp:
     def update_webcam_url(self, *_):
         self.webcam_address.set(webcam_url(
             self.url, self.webcam_color, self.webcam_size.get(),
-            self.webcam_label.get(), self.webcam_outline.get(), self.webcam_suffix.get()))
+            outline=self.webcam_outline.get(), suffix=self.webcam_suffix.get(),
+            prefix=self.webcam_prefix.get()))
 
     def choose_webcam_color(self):
         _, color = colorchooser.askcolor(color=self.webcam_color, parent=self.root,
@@ -381,18 +387,23 @@ def self_test():
         assert b'background: transparent' in get('webcam.css')
         assert b'/counter-state' in get('webcam.js')
         assert json.loads(get('counter-state')) == {'available': False, 'score': None, 'threshold': 110}
-        assert 'color=ffffff&size=52&label=0&outline=1' in app.webcam_address.get()
+        def obs_params():
+            return parse_qs(urlsplit(app.webcam_address.get()).query, keep_blank_values=True)
+        assert obs_params() == {'color': ['ffffff'], 'size': ['52'], 'label': ['0'],
+                                'outline': ['1'], 'prefix': ['']}
         app.webcam_color = '#e0b047'
         app.webcam_size.set('72')
-        app.webcam_label.set(True)
-        assert app.webcam_address.get().endswith('/webcam?color=e0b047&size=72&label=1&outline=1')
+        app.webcam_prefix.set('Erhalten:')
         app.webcam_outline.set(False)
-        assert app.webcam_address.get().endswith('&outline=0')
         app.webcam_suffix.set('für das gute Ende & mehr')
-        assert parse_qs(urlsplit(app.webcam_address.get()).query)['suffix'] == ['für das gute Ende & mehr']
+        assert obs_params() == {'color': ['e0b047'], 'size': ['72'], 'label': ['0'],
+                                'outline': ['0'], 'prefix': ['Erhalten:'],
+                                'suffix': ['für das gute Ende & mehr']}
         assert b'id="counter"' in get('webcam?' + urlsplit(app.webcam_address.get()).query)
+        app.webcam_prefix.set('')
         app.webcam_suffix.set('')
-        assert app.webcam_address.get().endswith('&outline=0')
+        assert obs_params() == {'color': ['e0b047'], 'size': ['72'], 'label': ['0'],
+                                'outline': ['0'], 'prefix': ['']}
         assert not json.loads(get('state'))['available']
         app.store.publish({'kind': 'sample', 'records': [
             {'comment': 'karma_l00_1_guitar_use', 'points': 1}],
