@@ -16,21 +16,22 @@ A desktop, Steam browser overlay or native in-game HUD companion for **Metro: La
 - UI scaling presets: 1080p (100%), 1440p (133%), 2160p (200%) — in the desktop EXE.
 - Separate Steam browser overlay EXE with live points, automatic chapter recognition, forecast and optional chapter tasks. No code injection.
 
-## Choose one of three Windows downloads
+## Choose one of four Windows downloads
 
 | Download | Intended use | Local web server |
 | --- | --- | --- |
 | `Metro_Moral_Tracker.exe` | Desktop / second monitor, all desktop features | No |
 | `Metro_Moral_Tracker_Steam_Overlay.exe` | Pinned Steam in-game browser window | Yes, loopback only |
-| `Metro_Moral_Tracker_Ingame.zip` | Native DirectX 11 HUD (new) | No |
+| `Metro_Moral_Tracker_Ingame_DE.zip` | Native DirectX 11 HUD (German) | No |
+| `Metro_Moral_Tracker_Ingame_EN.zip` | Native DirectX 11 HUD (English) | No |
 
-Both EXEs are standalone x64 Windows programs with Python bundled, requiring no game-directory installation. The separate in-game ZIP contains the DLL, INI, instructions and licenses. All three downloads are available in the same release.
+Both EXEs are standalone x64 Windows programs with Python bundled, requiring no game-directory installation. Each separate in-game ZIP contains the DLL, INI, instructions and licenses. All four downloads are available in the same release.
 
 ### Native in-game HUD
 
-Close Metro and extract `Metro_Moral_Tracker_Ingame.zip`. Copy `dinput8.dll` and `MetroMoralTracker.ini` next to `metro.exe`, preserving your existing personal tracker INI and never overwriting another mod's DLL. Start the game. **F9** toggles the optional task checklist; **F10** toggles the entire HUD. Both keys and top-left/top-right placement are configurable. The overlay is in German and draws directly in the DX11 game, without the Steam browser, a separate EXE or tracker logs. The tested FOV mod v1.2 remains compatible; other mods are not verified.
+Close Metro and extract either `Metro_Moral_Tracker_Ingame_DE.zip` or `Metro_Moral_Tracker_Ingame_EN.zip`. Install one language only: both archives use the same DLL and INI filenames. Copy `dinput8.dll` and `MetroMoralTracker.ini` next to `metro.exe`, preserving your existing personal tracker INI and never overwriting another mod's DLL. Start the game. **F9** toggles the optional task checklist; **F10** toggles the entire HUD. Both keys and top-left/top-right placement are configurable. The native HUD is available in separate German and fully English editions and draws directly in the DX11 game, without the Steam browser, a separate EXE or tracker logs. The German edition was tested with the FOV mod v1.2; both language builds share the same render and input code. Other mods are not verified.
 
-[In-game installation, configuration, limitations and build instructions (German)](ingame/README.md).
+[English in-game documentation](ingame/README.en.md) · [Deutsche Ingame-Anleitung](ingame/README.md).
 
 ### Desktop
 
@@ -50,7 +51,7 @@ Close Metro and extract `Metro_Moral_Tracker_Ingame.zip`. Copy `dinput8.dll` and
 
 The Steam overlay must be enabled for the game. The port 8765 must be available. The separate overlay does not include the desktop's manual chapter selector, event/chapter overview or UI scaling presets; it uses automatic chapter detection and a responsive browser layout. The pinned-browser approach was confirmed in exclusive fullscreen with a prototype; the integrated version still needs a live-game test.
 
-The interface and task hints are currently in German. Windows 11 x64 and the following Steam build are supported. Other releases, DLCs and game versions are not verified.
+The two external EXEs have a German interface and German task hints; the native in-game HUD is available in both German and English. Windows 11 x64 and the following Steam build are supported. Other releases, DLCs and game versions are not verified.
 
 ## Compatibility and accuracy
 
@@ -66,7 +67,7 @@ The two EXE variants run externally, request only process query/read rights (`0x
 
 The in-game option is a DirectInput8 proxy DLL loaded by the game and uses render hooks; the moral data are read-only, with no save modification, network traffic, telemetry or tracker log files. It only creates its INI if missing. The DLL is unsigned.
 
-The release is built automatically on GitHub Actions, with automated tests, frozen-EXE self-tests for the two EXE variants, C++ tests for the DLL, SHA-256 and source revision information. Verification instructions are in [BUILD.md](BUILD.md).
+The release is built automatically on GitHub Actions, with automated tests, frozen-EXE self-tests for the two EXE variants, C++ tests for both language builds of the DLL, SHA-256 and source revision information. Verification instructions are in [BUILD.md](BUILD.md).
 
 ## Source availability
 

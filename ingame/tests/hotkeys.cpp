@@ -53,8 +53,8 @@ int main(int argc,char** argv){
     }
     for(auto invalidKey:{"F01","F0","F99","F-1","F11x","0x01","0xZZ","0x100","Ctrl+F9","Numpad10","Numpad",""})
         assert(parse_key(invalidKey)==0);
-    assert(help({0x77,0x7A})=="F8 Hinweise  |  F11 HUD");
-    assert(help({})=="F9 Hinweise  |  F10 HUD");
+    assert(help({0x77,0x7A})==METRO_TEXT("F8 Hinweise  |  F11 HUD","F8 Hints  |  F11 HUD"));
+    assert(help({})==METRO_TEXT("F9 Hinweise  |  F10 HUD","F9 Hints  |  F10 HUD"));
 
     // HUD alignment is independent of the two hotkeys and is backward compatible.
     using Position=HudPosition;

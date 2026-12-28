@@ -1,24 +1,25 @@
 # Metro Moral Tracker – Anleitung
 
-Drei eigenständige Windows-Varianten für die Hauptkampagne von **Metro: Last Light Redux**.
+Vier eigenständige Windows-Downloads für die Hauptkampagne von **Metro: Last Light Redux**.
 
-## Download: eine der drei Varianten auswählen
+## Download: eine der vier Varianten auswählen
 
 | Datei | Verwendung | Lokaler Webserver |
 | --- | --- | --- |
 | `Metro_Moral_Tracker.exe` | Normaler Tracker, z. B. auf dem zweiten Monitor | Nein |
 | `Metro_Moral_Tracker_Steam_Overlay.exe` | Angeheftetes Steam-Browserfenster im Spiel | Ja, nur auf diesem PC |
-| `Metro_Moral_Tracker_Ingame.zip` | Native DirectX-11-Ingame-Mod | Nein |
+| `Metro_Moral_Tracker_Ingame_DE.zip` | Native DirectX-11-Ingame-Mod (Deutsch) | Nein |
+| `Metro_Moral_Tracker_Ingame_EN.zip` | Native DirectX-11-Ingame-Mod (Englisch) | Nein |
 
-Beide EXEs enthalten Python. Die Ingame-Mod benötigt keine EXE. Alle drei Varianten befinden sich im selben [Release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest).
+Beide EXEs enthalten Python. Die Ingame-Mod benötigt keine EXE. Alle vier Downloads befinden sich im selben [Release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest).
 
 ## Start – native Ingame-Mod
 
-1. Spiel schließen, `Metro_Moral_Tracker_Ingame.zip` herunterladen und entpacken.
+1. Spiel schließen, die gewünschte Sprachfassung (`Metro_Moral_Tracker_Ingame_DE.zip` oder `Metro_Moral_Tracker_Ingame_EN.zip`) herunterladen und entpacken. Nur eine der beiden Sprachfassungen installieren.
 2. `dinput8.dll` und `MetroMoralTracker.ini` neben `metro.exe` kopieren. Eine vorhandene eigene Tracker-INI behalten; keine fremde dinput8.dll überschreiben.
 3. Starten. **F9** zeigt die Kapitelaufgaben; **F10** schaltet das HUD um. Hotkeys und Position (links/rechts oben) sind in der INI frei wählbar.
 
-Die Mod wurde mit der FOV-Mod v1.2 gemeinsam getestet. Kein externer Tracker, keine Logdateien. [Ausführliche Anleitung, Kompatibilität und Einstellungen](ingame/README.md).
+Die deutsche Fassung wurde mit der FOV-Mod v1.2 gemeinsam getestet. Beide Sprachfassungen nutzen dieselbe Renderer- und Eingabelogik. Kein externer Tracker, keine Logdateien. [Ausführliche deutsche Anleitung](ingame/README.md) · [English instructions](ingame/README.en.md).
 
 ## Start – normaler Tracker
 

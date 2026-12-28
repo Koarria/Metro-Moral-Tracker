@@ -1,13 +1,13 @@
-# Metro Moral Tracker – Ingame-Mod 1.0.0
+# Metro Moral Tracker – Ingame-Mod 1.1.0
 
-Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Redux** (Windows x64, DirectX 11). Kein zweites Programm und kein Steam-Browser erforderlich. Die beiden externen Tracker bleiben separat nutzbar.
+Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Redux** (Windows x64, DirectX 11). Kein zweites Programm und kein Steam-Browser erforderlich. Die beiden externen Tracker bleiben separat nutzbar. Eine eigenständige [englische Fassung](README.en.md) steht ebenfalls im gemeinsamen Release bereit.
 
 ## Installation
 
 1. Spiel beenden.
-2. `Metro_Moral_Tracker_Ingame.zip` aus demselben [Release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest) wie die beiden EXEs herunterladen und entpacken.
+2. `Metro_Moral_Tracker_Ingame_DE.zip` aus demselben [Release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest) wie die beiden EXEs herunterladen und entpacken.
 3. `dinput8.dll` und `MetroMoralTracker.ini` neben `metro.exe` in den Spielordner kopieren. Eine zuvor installierte, eigene Tracker-DLL kann ersetzt werden (vorher sichern). **Eine fremde dinput8.dll nicht überschreiben**: andere Mods, die denselben DLL-Namen verwenden, sind nicht auf Kompatibilität geprüft.
-4. Eine bereits konfigurierte INI behalten. Fehlt sie, wird sie beim Spielstart nach Möglichkeit mit Standardwerten angelegt.
+4. Nur eine Sprachvariante installieren. Beide ZIPs verwenden dieselben Dateinamen. Für einen Sprachwechsel bei geschlossenem Spiel nur die eigene Tracker-DLL ersetzen. Eine bereits konfigurierte INI behalten. Fehlt sie, wird sie beim Spielstart nach Möglichkeit mit Standardwerten angelegt.
 5. Metro starten und einen Spielstand laden.
 
 Die Metro Reduxed FOV-Mod v1.2 für Last Light Redux wurde gemeinsam mit der Ingame-Mod erfolgreich getestet. Ihre Dateien bleiben unverändert. Andere Mods oder abweichende Spielversionen sind nicht verifiziert.
@@ -55,7 +55,7 @@ Quellen und Zuordnungsgrenzen: [QUELLEN_UND_QA.md](QUELLEN_UND_QA.md) (Achtung S
 ## Lokaler Build
 
 Windows MSVC x64 (VS Community 2026, C++-Desktopentwicklung), CMake, Git und Internet zum Abruf der gepinnten Bibliotheken erforderlich.
-Im Verzeichnis `ingame` `Build.bat` starten. Die DLL und INI liegen anschließend unter `build\Release\`. CTest führt fünf Testprogramme aus. GitHub Actions baut alle Varianten und erstellt das gemeinsame Release samt SHA-256-Prüfsummen.
+Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt fünf Testprogramme aus. GitHub Actions testet beide HUD-Sprachvarianten separat, baut alle Varianten und erstellt das gemeinsame Release samt SHA-256-Prüfsummen.
 
 Die M08-Entwicklungsversion wurde im Spiel einschließlich Moralpunktabgleich, Checkpoint-Neuladen, Kapitelwechsel, beiden Hotkeys, linker/rechter Ausrichtung und FOV-Mod bestätigt. Die Release-Bereinigung entfernt nur die Diagnose-Logging-Pfade; native Windows-Builds werden durch CI gebaut, der praktische Test der finalen DLL ist davon getrennt.
 

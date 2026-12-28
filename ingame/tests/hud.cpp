@@ -12,6 +12,14 @@ static void render(const TrackerView& v,bool show,int w,int h,float scroll=0){
     ImGui::draw.texts.clear();ImGui::draw.clips.clear();ImGui::draw.rects.clear();
     hud_draw(v,show,scroll);
     assert(ImGui::draw.clips.empty());
+#ifdef METRO_HUD_ENGLISH
+    // Current English catalog, chapter names, controls, and dynamic text are ASCII.
+    for(const auto& t:ImGui::draw.texts){
+        for(unsigned char c:t.text)assert(c<128);
+        for(const auto* german:{"MORALPUNKTE","Gutes Ende","Hinweise","Aufgaben:","Schwelle","Obergrenze","Ereignis","Vermeiden","Erledigt","Zuordnung"})
+            assert(t.text.find(german)==std::string::npos);
+    }
+#endif
 }
 static bool contains(const std::string& str){
     for(auto& d:ImGui::draw.texts)if(d.text==str)return true;
@@ -76,7 +84,7 @@ int main(){
             assert(contains(std::to_string(v.total)+" / 110"));
             auto f=moralforecast::forecast(v.records,v.chapter);
             assert(f.known());
-            assert(!contains("Gutes Ende: Prognose unbekannt"));
+            assert(!contains(METRO_TEXT("Gutes Ende: Prognose unbekannt","Good ending: Forecast unavailable")));
             for(auto* t:chapter.second)assert(!contains(t->hint));
             check_visible(res.first,res.second);
             render(v,true,res.first,res.second);
@@ -102,24 +110,24 @@ int main(){
     assert(here.size()>=2);records.push_back(here[0]);auto bolshoi=sample("Bolshoi",records);
     render(bolshoi,false,1920,1080);
     assert(contains("39 / 110"));
-    assert(contains("Gutes Ende: theoretisch möglich"));
-    assert(contains("Max. offene Pluspunkte: 146\nObergrenze: 185  |  49% der Restpunkte nötig"));
+    assert(contains(METRO_TEXT("Gutes Ende: theoretisch möglich","Good ending: Theoretically possible")));
+    assert(contains(METRO_TEXT("Max. offene Pluspunkte: 146\nObergrenze: 185  |  49% der Restpunkte nötig","Max. remaining positive points: 146\nUpper bound: 185  |  49% of remaining points needed")));
     check_visible(1920,1080);
     render(bolshoi,true,1920,1080);
-    assert(contains("Max. +11 hier  |  +135 später. Verpasste Gelegenheiten im laufenden Kapitel können enthalten sein."));
+    assert(contains(METRO_TEXT("Max. +11 hier  |  +135 später. Verpasste Gelegenheiten im laufenden Kapitel können enthalten sein.","Max. +11 here  |  +135 later. May include missed opportunities in this chapter.")));
     for(auto* t:chapters["Bolshoi"])assert(contains(t->hint));
     check_visible(1920,1080);
     records.push_back(here[1]);auto gained=sample("Bolshoi",records);
     render(gained,false,1920,1080);
     assert(contains("40 / 110"));
-    assert(contains("Max. offene Pluspunkte: 145\nObergrenze: 185  |  49% der Restpunkte nötig"));
+    assert(contains(METRO_TEXT("Max. offene Pluspunkte: 145\nObergrenze: 185  |  49% der Restpunkte nötig","Max. remaining positive points: 145\nUpper bound: 185  |  49% of remaining points needed")));
     check_visible(1920,1080);
     render(bolshoi,false,1920,1080); // checkpoint rollback
     assert(contains("39 / 110"));
-    assert(contains("Max. offene Pluspunkte: 146\nObergrenze: 185  |  49% der Restpunkte nötig"));
+    assert(contains(METRO_TEXT("Max. offene Pluspunkte: 146\nObergrenze: 185  |  49% der Restpunkte nötig","Max. remaining positive points: 146\nUpper bound: 185  |  49% of remaining points needed")));
     auto late=sample("D6",{});render(late,false,1920,1080);
-    assert(contains("Gutes Ende: laut Katalog nicht erreichbar"));
-    assert(contains("Max. offene Pluspunkte: 1\nObergrenze: 1  |  Selbst dann fehlen 109"));
+    assert(contains(METRO_TEXT("Gutes Ende: laut Katalog nicht erreichbar","Good ending: Unreachable according to catalog")));
+    assert(contains(METRO_TEXT("Max. offene Pluspunkte: 1\nObergrenze: 1  |  Selbst dann fehlen 109","Max. remaining positive points: 1\nUpper bound: 1  |  Still short by 109")));
     check_visible(1920,1080);
     std::map<int,std::vector<Record>> finalDp{{0,{}}};
     for(auto& t:tasks)if(t.points>0&&std::string(t.chapter)!="D6")for(int j=0;j<t.instances;++j){
@@ -130,40 +138,76 @@ int main(){
     }
     assert(finalDp.count(109)&&finalDp.count(110));
     const auto oneShort=sample("D6",finalDp[109]);render(oneShort,false,1920,1080);
-    assert(contains("Gutes Ende: theoretisch möglich"));
-    assert(contains("Max. offene Pluspunkte: 1\nObergrenze: 110  |  100% der Restpunkte nötig"));
+    assert(contains(METRO_TEXT("Gutes Ende: theoretisch möglich","Good ending: Theoretically possible")));
+    assert(contains(METRO_TEXT("Max. offene Pluspunkte: 1\nObergrenze: 110  |  100% der Restpunkte nötig","Max. remaining positive points: 1\nUpper bound: 110  |  100% of remaining points needed")));
     render(sample("D6",finalDp[110]),false,1920,1080);
-    assert(contains("Gutes Ende: Schwelle erreicht"));
+    assert(contains(METRO_TEXT("Gutes Ende: Schwelle erreicht","Good ending: Threshold reached")));
     auto loss=finalDp[109];loss.emplace_back(-1,"karma_l20_wounded_kill");
     render(sample("D6",loss),false,1920,1080);
-    assert(contains("Gutes Ende: laut Katalog nicht erreichbar"));
-    assert(contains("Max. offene Pluspunkte: 1\nObergrenze: 109  |  Selbst dann fehlen 1"));
+    assert(contains(METRO_TEXT("Gutes Ende: laut Katalog nicht erreichbar","Good ending: Unreachable according to catalog")));
+    assert(contains(METRO_TEXT("Max. offene Pluspunkte: 1\nObergrenze: 109  |  Selbst dann fehlen 1","Max. remaining positive points: 1\nUpper bound: 109  |  Still short by 1")));
     check_visible(1920,1080);
     std::vector<Record> full;
     for(auto& t:tasks)if(t.points>0)for(int j=0;j<t.instances;++j)full.emplace_back(t.points,t.id);
     auto reached=sample("D6",full);render(reached,false,1920,1080);
-    assert(contains("Gutes Ende: Schwelle erreicht"));
-    assert(contains("Max. offene Pluspunkte: 0\nObergrenze: 202"));
+    assert(contains(METRO_TEXT("Gutes Ende: Schwelle erreicht","Good ending: Threshold reached")));
+    assert(contains(METRO_TEXT("Max. offene Pluspunkte: 0\nObergrenze: 202","Max. remaining positive points: 0\nUpper bound: 202")));
     check_visible(1920,1080);
     auto unknown=sample("D6",{{1,"unbekannt"}});render(unknown,false,1920,1080);
-    assert(contains("Gutes Ende: Prognose unbekannt"));
-    assert(contains("Unbekannte oder zusätzliche Ereignisse: 1"));
-    assert(!contains("Max. offene Pluspunkte: 0\nObergrenze: 202"));
+    assert(contains(METRO_TEXT("Gutes Ende: Prognose unbekannt","Good ending: Forecast unavailable")));
+    assert(contains(METRO_TEXT("Unbekannte oder zusätzliche Ereignisse: 1","Unknown or extra events: 1")));
+    assert(!contains(METRO_TEXT("Max. offene Pluspunkte: 0\nObergrenze: 202","Max. remaining positive points: 0\nUpper bound: 202")));
     check_visible(1920,1080);
     auto inconsistent=bolshoi;++inconsistent.total;render(inconsistent,false,1920,1080);
-    assert(contains("Punktedaten stimmen nicht überein"));
+    assert(contains(METRO_TEXT("Punktedaten stimmen nicht überein","Moral point data does not match")));
     check_visible(1920,1080);
     TrackerView invalid;
     render(invalid,true,1920,1080);
-    assert(contains("Warte auf lesbare Kampagnendaten ...")&&!contains("40 / 110")&&!contains("Gutes Ende: Prognose unbekannt"));
+    assert(contains(METRO_TEXT("Warte auf lesbare Kampagnendaten ...","Waiting for campaign data ..."))&&!contains("40 / 110")&&!contains(METRO_TEXT("Gutes Ende: Prognose unbekannt","Good ending: Forecast unavailable")));
     for(auto& t:tasks)assert(!contains(t.hint));
-    assert(contains("F9 Hinweise  |  F10 HUD"));
+    assert(contains(METRO_TEXT("F9 Hinweise  |  F10 HUD","F9 Hints  |  F10 HUD")));
+    // Independently check translated strings across status and task branches.
+    for(auto status : {
+        std::pair<const char*,const char*>{"Unsupported EXE or hash read failed",METRO_TEXT("Spielversion nicht unterstützt / Hash nicht lesbar","Unsupported game version / cannot read hash")},
+        {"Tracker worker stopped (exception)",METRO_TEXT("Tracker wurde wegen eines Fehlers gestoppt","Tracker stopped due to an error")},
+        {"Confirming campaign data",METRO_TEXT("Spielstand wird bestätigt ...","Confirming campaign data ...")},
+        {"Waiting for level code",METRO_TEXT("Spielversion wird geprüft ...","Checking game version ...")}
+    }){
+        auto v=invalid;v.status=status.first;render(v,false,1920,1080);
+        assert(contains(status.second));check_visible(1920,1080);
+    }
+    auto partial=sample("Venice",{{1,"karma_l09_beggar_ammo"}});
+    partial.change="New events: 2 | net -1";
+    render(partial,true,1920,1080);
+    assert(contains(METRO_TEXT("MORALPUNKTE","MORAL POINTS")));
+    assert(contains(METRO_TEXT("+1  |  Teilweise  1/2","+1  |  Partial  1/2")));
+    assert(contains(METRO_TEXT("Neu: 2 Ereignisse | Netto -1","New: 2 events | Net -1")));
+    assert(contains(METRO_TEXT("Noch 109 bis zur Schwelle","Need 109 more to reach threshold")));
+    assert(contains(METRO_TEXT("+1 erhalten   -0 verloren","+1 gained   -0 lost")));
+    auto complete=sample("Sparta",{{1,"karma_l00_1_guitar_use"}});
+    complete.change="Save / event list changed";
+    render(complete,true,1920,1080);
+    assert(contains(METRO_TEXT("+1  |  Erledigt  1/1","+1  |  Completed  1/1")));
+    assert(contains(METRO_TEXT("+1  |  Offen  0/1","+1  |  Open  0/1")));
+    assert(contains(METRO_TEXT("Spielstand / Ereignisliste geändert","Save / event list changed")));
+    render(sample("Reich",{}),true,1920,1080);
+    assert(contains(METRO_TEXT("-6  |  Vermeiden  0/1","-6  |  Avoid  0/1")));
+    render(sample("Reich",{{-6,"karma_l02_captive_kill"}}),true,1920,1080);
+    assert(contains(METRO_TEXT("-6  |  Verlust  1/1","-6  |  Lost  1/1")));
+    render(sample("Facility",{}),true,1920,1080);
+    assert(contains(METRO_TEXT("Zuordnung vorläufig","Provisional mapping")));
+    assert(contains(METRO_TEXT("Auslöser nicht bestätigt","Trigger unconfirmed")));
+    assert(contains(METRO_TEXT("Hinweis zur Zuordnung","Mapping note")));
+    render(sample("Sparta",{{1,"karma_l00_2_train_end"}}),false,1920,1080);
+    assert(contains(METRO_TEXT("Kapitel und Ereignisliste widersprechen sich","Chapter and event list are inconsistent")));
+    render(sample("Unknown",{}),false,1920,1080);
+    assert(contains(METRO_TEXT("Kapitel nicht im Hauptspielkatalog","Chapter not in main campaign catalog")));
     // Both views display the configured symbolic key names, including invalid data state.
     hud_init_fonts({0x77,0x7A});
     for(bool show:{false,true}){
         render(bolshoi,show,1920,1080);
-        assert(contains("F8 Hinweise  |  F11 HUD"));
-        assert(!contains("F9 Hinweise  |  F10 HUD"));
+        assert(contains(METRO_TEXT("F8 Hinweise  |  F11 HUD","F8 Hints  |  F11 HUD")));
+        assert(!contains(METRO_TEXT("F9 Hinweise  |  F10 HUD","F9 Hints  |  F10 HUD")));
         check_visible(1920,1080);
     }
     hud_init_fonts({0x08,0x22}); // longer key names also fit all normal layouts
@@ -173,7 +217,7 @@ int main(){
         for(auto res:{std::pair<int,int>{1280,720},{1920,1080},{2560,1440},{3840,2160},{3440,1440}}){
             for(bool show:{false,true}){
                 render(v,show,res.first,res.second);
-                assert(contains("Backspace Hinweise  |  PageDown HUD"));
+                assert(contains(METRO_TEXT("Backspace Hinweise  |  PageDown HUD","Backspace Hints  |  PageDown HUD")));
                 check_visible(res.first,res.second);
             }
             ++customCases;
@@ -215,13 +259,13 @@ int main(){
         if(scrollChecked)break;
         hud_init_fonts({},Position::topLeft);
         render(bolshoi,true,w,h,100);
-        if(!contains("F9 Hinweise  |  F10 HUD  |  Strg + Pfeil hoch/runter: Liste scrollen"))continue;
+        if(!contains(METRO_TEXT("F9 Hinweise  |  F10 HUD  |  Strg + Pfeil hoch/runter: Liste scrollen","F9 Hints  |  F10 HUD  |  Ctrl + Up/Down: Scroll list")))continue;
         const auto smallLeft=ImGui::draw;
         hud_init_fonts({},Position::topRight);
         render(bolshoi,true,w,h,100);
         check_anchor(w,h,Position::topRight);
         check_translation(smallLeft,ImGui::draw,w);
-        assert(contains("F9 Hinweise  |  F10 HUD  |  Strg + Pfeil hoch/runter: Liste scrollen"));
+        assert(contains(METRO_TEXT("F9 Hinweise  |  F10 HUD  |  Strg + Pfeil hoch/runter: Liste scrollen","F9 Hints  |  F10 HUD  |  Ctrl + Up/Down: Scroll list")));
         scrollChecked=true;
     }
     assert(scrollChecked);

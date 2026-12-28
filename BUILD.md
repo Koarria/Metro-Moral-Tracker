@@ -1,6 +1,6 @@
 # Build and verification
 
-The two standalone EXEs and the native in-game DLL are published together. The public release is produced by [GitHub Actions](https://github.com/Koarria/Metro-Moral-Tracker/actions/workflows/build.yml) from the exact published source revision. The build uses a Windows x64 hosted runner, CPython 3.13.12 and the pinned PyPI toolchain in `requirements-build.txt`. There are no additional game files or proprietary build inputs.
+The two standalone EXEs and both language editions of the native in-game DLL are published together. The public release is produced by [GitHub Actions](https://github.com/Koarria/Metro-Moral-Tracker/actions/workflows/build.yml) from the exact published source revision. The build uses a Windows x64 hosted runner, CPython 3.13.12 and the pinned PyPI toolchain in `requirements-build.txt`. There are no additional game files or proprietary build inputs.
 
 ## Inspect or rebuild locally
 
@@ -36,16 +36,21 @@ The GUI self-test checks embedded data and measures task layout at all three tar
 
 ## Native in-game DLL build
 
-Use Windows x64, MSVC with C++ desktop workload, CMake and Git. From `ingame/`, run `Build.bat` (Visual Studio 2026) or configure using the installed MSVC generator:
+Use Windows x64, MSVC with C++ desktop workload, CMake and Git. From `ingame/`, run `Build.bat` for German or `Build.bat EN` for English (Visual Studio 2026) or configure using the installed MSVC generator:
 
 ```powershell
-cmake -S ingame -B ingame/build -A x64
+python ingame/verify_localization.py
+cmake -S ingame -B ingame/build -A x64 -DMETRO_HUD_ENGLISH=OFF
 cmake --build ingame/build --config Release
 ctest --test-dir ingame/build -C Release --output-on-failure
-python ingame/package_release.py
+python ingame/package_release.py --language DE
+cmake -S ingame -B ingame/build-en -A x64 -DMETRO_HUD_ENGLISH=ON
+cmake --build ingame/build-en --config Release
+ctest --test-dir ingame/build-en -C Release --output-on-failure
+python ingame/package_release.py --language EN
 ```
 
-The last command packages the tested DLL, INI, readme and three license texts to `ingame/dist/Metro_Moral_Tracker_Ingame.zip`. The joint CI release includes the ZIP and both EXEs; all three are independently hashed and verified before publication.
+The packaging commands produce `ingame/dist/Metro_Moral_Tracker_Ingame_DE.zip` and `ingame/dist/Metro_Moral_Tracker_Ingame_EN.zip`, each with the tested language-specific DLL, INI, translated readme and three license texts. Packaging verifies the compiled DLL contains all 155 localized hint/note strings and none of the other language's. The joint release includes both ZIPs and both EXEs; all four are independently hashed and verified before publication.
 
 ## Verify the published downloads
 
@@ -54,7 +59,8 @@ Download the desired EXE and `SHA256SUMS.txt` from the same GitHub release. Comp
 ```powershell
 Get-FileHash .\Metro_Moral_Tracker.exe -Algorithm SHA256
 # Or: Get-FileHash .\Metro_Moral_Tracker_Steam_Overlay.exe -Algorithm SHA256
-Get-FileHash .\Metro_Moral_Tracker_Ingame.zip -Algorithm SHA256
+Get-FileHash .\Metro_Moral_Tracker_Ingame_DE.zip -Algorithm SHA256
+Get-FileHash .\Metro_Moral_Tracker_Ingame_EN.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 

@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
-project(MetroMoralTrackerIngame VERSION 1.0.0 LANGUAGES C CXX)
+project(MetroMoralTrackerIngame VERSION 1.1.0 LANGUAGES C CXX)
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Windows MSVC x64 required")
 endif()
+option(METRO_HUD_ENGLISH "Build the English in-game HUD" OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 include(FetchContent)
 FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git GIT_TAG v1.3.4 GIT_SHALLOW TRUE)
@@ -48,3 +49,10 @@ add_test(NAME hotkey_tests COMMAND hotkey_tests "${CMAKE_CURRENT_SOURCE_DIR}/Met
 # Put the template next to the DLL for easy installation.
 add_custom_command(TARGET dinput8 POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/MetroMoralTracker.ini" "$<TARGET_FILE_DIR:dinput8>/MetroMoralTracker.ini")
+
+# All code that consumes the localized catalog must see the same language.
+if(METRO_HUD_ENGLISH)
+  foreach(target dinput8 event_tests layout_tests hud_tests forecast_tests hotkey_tests)
+    target_compile_definitions(${target} PRIVATE METRO_HUD_ENGLISH=1)
+  endforeach()
+endif()

@@ -18,7 +18,7 @@ constexpr ImU32 red=IM_COL32(237,137,125,255), card=IM_COL32(31,39,37,240);
 constexpr ImU32 track=IM_COL32(59,68,64,255);
 hotkeys::HudPosition hudPosition=hotkeys::HudPosition::topLeft;
 std::string normalHelp=hotkeys::help({});
-std::string overflowHelp=normalHelp+"  |  Strg + Pfeil hoch/runter: Liste scrollen";
+std::string overflowHelp=normalHelp+METRO_TEXT("  |  Strg + Pfeil hoch/runter: Liste scrollen","  |  Ctrl + Up/Down: Scroll list");
 struct Row {std::string label,hint,qual; ImU32 color=ink;};
 struct Model {
     bool valid=false;
@@ -50,11 +50,11 @@ void rect(ImDrawList* dl,float x,float y,float w,float h,ImU32 color,float round
     if(w>0&&h>0)dl->AddRectFilled(ImVec2(x,y),ImVec2(x+w,y+h),color,rounding);
 }
 std::string state(const std::string& s){
-    if(s=="Unsupported EXE or hash read failed")return "Spielversion nicht unterstützt / Hash nicht lesbar";
-    if(s=="Tracker worker stopped (exception)")return "Tracker wurde wegen eines Fehlers gestoppt";
-    if(s=="Confirming campaign data")return "Spielstand wird bestätigt ...";
-    if(s=="Waiting for level code")return "Spielversion wird geprüft ...";
-    return "Warte auf lesbare Kampagnendaten ...";
+    if(s=="Unsupported EXE or hash read failed")return METRO_TEXT("Spielversion nicht unterstützt / Hash nicht lesbar","Unsupported game version / cannot read hash");
+    if(s=="Tracker worker stopped (exception)")return METRO_TEXT("Tracker wurde wegen eines Fehlers gestoppt","Tracker stopped due to an error");
+    if(s=="Confirming campaign data")return METRO_TEXT("Spielstand wird bestätigt ...","Confirming campaign data ...");
+    if(s=="Waiting for level code")return METRO_TEXT("Spielversion wird geprüft ...","Checking game version ...");
+    return METRO_TEXT("Warte auf lesbare Kampagnendaten ...","Waiting for campaign data ...");
 }
 bool same(const TrackerView& a,const TrackerView& b){
     return a.valid==b.valid&&a.total==b.total&&a.positive==b.positive&&
@@ -68,40 +68,40 @@ void make_forecast(const TrackerView& v){
     if(!v.valid)return;
     const auto p=forecast(v.records,v.chapter);
     if(!p.known() || p.total!=v.total){
-        m.forecastStatus="Gutes Ende: Prognose unbekannt";
+        m.forecastStatus=METRO_TEXT("Gutes Ende: Prognose unbekannt","Good ending: Forecast unavailable");
         m.forecastColor=amber;
-        if(p.total!=v.total)m.forecastNumbers="Punktedaten stimmen nicht überein";
-        else if(p.reason==Reason::unmatched)m.forecastNumbers="Unbekannte oder zusätzliche Ereignisse: "+std::to_string(p.unmatched);
-        else if(p.reason==Reason::futureRecords)m.forecastNumbers="Kapitel und Ereignisliste widersprechen sich";
-        else m.forecastNumbers="Kapitel nicht im Hauptspielkatalog";
+        if(p.total!=v.total)m.forecastNumbers=METRO_TEXT("Punktedaten stimmen nicht überein","Moral point data does not match");
+        else if(p.reason==Reason::unmatched)m.forecastNumbers=METRO_TEXT("Unbekannte oder zusätzliche Ereignisse: ","Unknown or extra events: ")+std::to_string(p.unmatched);
+        else if(p.reason==Reason::futureRecords)m.forecastNumbers=METRO_TEXT("Kapitel und Ereignisliste widersprechen sich","Chapter and event list are inconsistent");
+        else m.forecastNumbers=METRO_TEXT("Kapitel nicht im Hauptspielkatalog","Chapter not in main campaign catalog");
         return;
     }
     if(p.status==Status::reached){
-        m.forecastStatus="Gutes Ende: Schwelle erreicht";
+        m.forecastStatus=METRO_TEXT("Gutes Ende: Schwelle erreicht","Good ending: Threshold reached");
         m.forecastColor=green;
     }else if(p.status==Status::possible){
-        m.forecastStatus="Gutes Ende: theoretisch möglich";
+        m.forecastStatus=METRO_TEXT("Gutes Ende: theoretisch möglich","Good ending: Theoretically possible");
         m.forecastColor=amber;
     }else{
-        m.forecastStatus="Gutes Ende: laut Katalog nicht erreichbar";
+        m.forecastStatus=METRO_TEXT("Gutes Ende: laut Katalog nicht erreichbar","Good ending: Unreachable according to catalog");
         m.forecastColor=red;
     }
     // Preserve the existing threshold line; add remaining opportunities and bound.
-    m.forecastNumbers="Max. offene Pluspunkte: "+std::to_string(p.remaining);
-    m.forecastNumbers+="\nObergrenze: "+std::to_string(p.finalUpper);
+    m.forecastNumbers=METRO_TEXT("Max. offene Pluspunkte: ","Max. remaining positive points: ")+std::to_string(p.remaining);
+    m.forecastNumbers+=METRO_TEXT("\nObergrenze: ","\nUpper bound: ")+std::to_string(p.finalUpper);
     if(p.status==Status::possible)
-        m.forecastNumbers+="  |  "+std::to_string(p.requiredPercent)+"% der Restpunkte nötig";
+        m.forecastNumbers+="  |  "+std::to_string(p.requiredPercent)+METRO_TEXT("% der Restpunkte nötig","% of remaining points needed");
     else if(p.status==Status::insufficient)
-        m.forecastNumbers+="  |  Selbst dann fehlen "+std::to_string(threshold-p.finalUpper);
-    m.forecastExtra="Max. +"+std::to_string(p.currentRemaining)+" hier  |  +"+std::to_string(p.futureRemaining)+" später";
-    m.forecastExtra+=". Verpasste Gelegenheiten im laufenden Kapitel können enthalten sein.";
+        m.forecastNumbers+=METRO_TEXT("  |  Selbst dann fehlen ","  |  Still short by ")+std::to_string(threshold-p.finalUpper);
+    m.forecastExtra="Max. +"+std::to_string(p.currentRemaining)+METRO_TEXT(" hier  |  +"," here  |  +")+std::to_string(p.futureRemaining)+METRO_TEXT(" später"," later");
+    m.forecastExtra+=METRO_TEXT(". Verpasste Gelegenheiten im laufenden Kapitel können enthalten sein.",". May include missed opportunities in this chapter.");
 }
 void make_model(const TrackerView& v){
     m.valid=v.valid;m.chapter=v.chapter;m.status=state(v.status);
     m.score=std::to_string(v.total)+" / 110";
-    m.threshold=v.total>=110?("Schwelle erreicht  |  "+std::to_string(v.total-110)+" Reserve"):
-        ("Noch "+std::to_string(110-v.total)+" bis zur Schwelle");
-    m.detail="+"+std::to_string(v.positive)+" erhalten   -"+std::to_string(v.negative)+" verloren";
+    m.threshold=v.total>=110?(METRO_TEXT("Schwelle erreicht  |  ","Threshold reached  |  ")+std::to_string(v.total-110)+METRO_TEXT(" Reserve"," spare")):
+        (METRO_TEXT("Noch ","Need ")+std::to_string(110-v.total)+METRO_TEXT(" bis zur Schwelle"," more to reach threshold"));
+    m.detail="+"+std::to_string(v.positive)+METRO_TEXT(" erhalten   -"," gained   -")+std::to_string(v.negative)+METRO_TEXT(" verloren"," lost");
     m.change.clear();
     int n=0,delta=0;
     #ifdef _MSC_VER
@@ -110,26 +110,26 @@ void make_model(const TrackerView& v){
     const int parsed=std::sscanf(v.change.c_str(),"New events: %d | net %d",&n,&delta);
 #endif
     if(parsed==2)
-        m.change="Neu: "+std::to_string(n)+" Ereignis"+(n==1?"":"se")+" | Netto "+(delta>=0?"+":"")+std::to_string(delta);
-    else if(v.change=="Save / event list changed")m.change="Spielstand / Ereignisliste geändert";
+        m.change=METRO_TEXT("Neu: ","New: ")+std::to_string(n)+METRO_TEXT(" Ereignis"," event")+(n==1?"":METRO_TEXT("se","s"))+METRO_TEXT(" | Netto "," | Net ")+(delta>=0?"+":"")+std::to_string(delta);
+    else if(v.change=="Save / event list changed")m.change=METRO_TEXT("Spielstand / Ereignisliste geändert","Save / event list changed");
     m.rows.clear();m.note.clear();m.taskSummary.clear();
     make_forecast(v);
     if(!v.valid)return;
     const auto p=progress(v.records,v.chapter);
-    m.taskSummary="Aufgaben: "+std::to_string(p.done)+"/"+std::to_string(p.max)+
-        "  |  Pluspunkte: "+std::to_string(p.points)+"/"+std::to_string(p.maximum)+
-        "  |  Negative Ereignisse: "+std::to_string(p.penalties);
-    if(p.overflow)m.taskSummary+="  |  "+std::to_string(p.overflow)+" zusätzliche Buchungen";
+    m.taskSummary=METRO_TEXT("Aufgaben: ","Objectives: ")+std::to_string(p.done)+"/"+std::to_string(p.max)+
+        METRO_TEXT("  |  Pluspunkte: ","  |  Positive points: ")+std::to_string(p.points)+"/"+std::to_string(p.maximum)+
+        METRO_TEXT("  |  Negative Ereignisse: ","  |  Negative events: ")+std::to_string(p.penalties);
+    if(p.overflow)m.taskSummary+="  |  "+std::to_string(p.overflow)+METRO_TEXT(" zusätzliche Buchungen"," extra entries");
     for(const auto& t:tasks)if(v.chapter==t.chapter){
         Row r;const int a=actual(v.records,t),count=(std::min)(a,t.instances);
-        const char* status=t.points>0?(count==t.instances?"Erledigt":count?"Teilweise":"Offen"):(count?"Verlust":"Vermeiden");
+        const char* status=t.points>0?(count==t.instances?METRO_TEXT("Erledigt","Completed"):count?METRO_TEXT("Teilweise","Partial"):METRO_TEXT("Offen","Open")):(count?METRO_TEXT("Verlust","Lost"):METRO_TEXT("Vermeiden","Avoid"));
         r.color=t.points>0?(count==t.instances?green:amber):(count?red:muted);
         r.label=(t.points>0?"+":"")+std::to_string(t.points)+"  |  "+status+
             "  "+std::to_string(count)+"/"+std::to_string(t.instances);
-        if(a>t.instances)r.label+=" (Ist: "+std::to_string(a)+")";
+        if(a>t.instances)r.label+=METRO_TEXT(" (Ist: "," (Actual: ")+std::to_string(a)+")";
         r.hint=t.hint;
-        if(std::strcmp(t.confidence,"approx")==0)r.qual="Zuordnung vorläufig";
-        else if(std::strcmp(t.confidence,"id")==0)r.qual="Auslöser nicht bestätigt";
+        if(std::strcmp(t.confidence,"approx")==0)r.qual=METRO_TEXT("Zuordnung vorläufig","Provisional mapping");
+        else if(std::strcmp(t.confidence,"id")==0)r.qual=METRO_TEXT("Auslöser nicht bestätigt","Trigger unconfirmed");
         m.rows.emplace_back(std::move(r));
     }
     for(const auto& n:notes)if(v.chapter==n.chapter)m.note=n.text;
@@ -139,7 +139,7 @@ void make_model(const TrackerView& v){
 float header(float f,float width,bool expanded,ImDrawList* dl=nullptr,float x=0,float y=0){
     const float top=y;
     y+=0.80f*f;
-    const std::string name="MORALPUNKTE";
+    const std::string name=METRO_TEXT("MORALPUNKTE","MORAL POINTS");
     const float left=extent(bold,f*0.86f,name,FLT_MAX).x;
     const float right=extent(regular,f*0.92f,m.chapter,FLT_MAX).x;
     if(m.valid&&left+right+f<=width){
@@ -204,11 +204,11 @@ float note_height(float f,float width,ImDrawList* dl=nullptr,float x=0,float y=0
     if(m.note.empty())return 0;
     const float gap=0.62f*f, inset=0.54f*f, inner=width-2*inset;
     const float textH=extent(regular,0.86f*f,m.note,inner).y;
-    const float labelH=extent(bold,0.86f*f,"Hinweis zur Zuordnung",inner).y;
+    const float labelH=extent(bold,0.86f*f,METRO_TEXT("Hinweis zur Zuordnung","Mapping note"),inner).y;
     const float h=2*inset+labelH+0.22f*f+textH;
     if(dl){
         rect(dl,x,y+gap,width,h,card,0.25f*f);
-        label(dl,bold,0.86f*f,x+inset,y+gap+inset,amber,"Hinweis zur Zuordnung",inner);
+        label(dl,bold,0.86f*f,x+inset,y+gap+inset,amber,METRO_TEXT("Hinweis zur Zuordnung","Mapping note"),inner);
         label(dl,regular,0.86f*f,x+inset,y+gap+inset+labelH+0.22f*f,muted,m.note,inner);
     }
     return gap+h;
@@ -242,7 +242,7 @@ void replan(float w,float h,bool expanded){
 void hud_init_fonts(const hotkeys::Keys& keys,hotkeys::HudPosition position){
     hudPosition=position;
     normalHelp=hotkeys::help(keys);
-    overflowHelp=normalHelp+"  |  Strg + Pfeil hoch/runter: Liste scrollen";
+    overflowHelp=normalHelp+METRO_TEXT("  |  Strg + Pfeil hoch/runter: Liste scrollen","  |  Ctrl + Up/Down: Scroll list");
     m.initialized=false;
     hud_load_fonts(regular,bold);
 }

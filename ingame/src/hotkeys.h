@@ -1,4 +1,5 @@
 #pragma once
+#include "metro_text.h"
 #include <string>
 #include <string_view>
 #include <utility>
@@ -157,6 +158,6 @@ inline bool pressed(bool& held,bool down,bool foreground){
     return trigger;
 }
 inline std::string help(const Keys& keys){
-    return label(keys.hints)+" Hinweise  |  "+label(keys.hud)+" HUD";
+    return label(keys.hints)+METRO_TEXT(" Hinweise  |  "," Hints  |  ")+label(keys.hud)+" HUD";
 }
 }

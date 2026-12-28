@@ -63,6 +63,16 @@ jobs:
           retention-days: 30
 
   build-ingame:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: DE
+            english: 'OFF'
+            build_dir: build
+          - language: EN
+            english: 'ON'
+            build_dir: build-en
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -73,31 +83,33 @@ jobs:
         with:
           python-version: '3.13.12'
           architecture: x64
+      - name: Verify translation and catalog parity
+        run: python ingame/verify_localization.py
       - name: Configure native x64 DLL
-        run: cmake -S ingame -B ingame/build -A x64
+        run: cmake -S ingame -B ingame/${{ matrix.build_dir }} -A x64 -DMETRO_HUD_ENGLISH=${{ matrix.english }}
       - name: Build native DLL and tests
-        run: cmake --build ingame/build --config Release
+        run: cmake --build ingame/${{ matrix.build_dir }} --config Release
       - name: Run C++ regression tests
-        run: ctest --test-dir ingame/build -C Release --output-on-failure
+        run: ctest --test-dir ingame/${{ matrix.build_dir }} -C Release --output-on-failure
       - name: Package native in-game HUD
-        run: python ingame/package_release.py
+        run: python ingame/package_release.py --language ${{ matrix.language }}
       - name: Record native source revision and build settings
         shell: pwsh
         run: |
           @(
-            "In-game source commit: $env:GITHUB_SHA"
+            "In-game ${{ matrix.language }} source commit: $env:GITHUB_SHA"
             "In-game workflow run: $env:GITHUB_RUN_ID"
             "$(cmake --version | Select-Object -First 1)"
-            (Get-Content ingame/build/CMakeCache.txt | Where-Object { $_ -match '^CMAKE_GENERATOR(:|_PLATFORM:)' })
+            (Get-Content ingame/${{ matrix.build_dir }}/CMakeCache.txt | Where-Object { $_ -match '^CMAKE_GENERATOR(:|_PLATFORM:)' })
             "MinHook v1.3.4; Dear ImGui v1.91.9b; MSVC x64 Release"
-          ) | Set-Content -Encoding utf8 ingame/dist/BUILD_INFO_INGAME.txt
+          ) | Set-Content -Encoding utf8 ingame/dist/BUILD_INFO_INGAME_${{ matrix.language }}.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Metro-Moral-Tracker-Ingame-Windows-x64
+          name: Metro-Moral-Tracker-Ingame-${{ matrix.language }}-Windows-x64
           path: |
-            ingame/dist/Metro_Moral_Tracker_Ingame.zip
-            ingame/dist/SHA256-INGAME.txt
-            ingame/dist/BUILD_INFO_INGAME.txt
+            ingame/dist/Metro_Moral_Tracker_Ingame_${{ matrix.language }}.zip
+            ingame/dist/SHA256-INGAME-${{ matrix.language }}.txt
+            ingame/dist/BUILD_INFO_INGAME_${{ matrix.language }}.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -118,8 +130,12 @@ jobs:
           path: release
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: Metro-Moral-Tracker-Ingame-Windows-x64
-          path: native
+          name: Metro-Moral-Tracker-Ingame-DE-Windows-x64
+          path: native/DE
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Metro-Moral-Tracker-Ingame-EN-Windows-x64
+          path: native/EN
       - name: Publish new version without replacing existing releases
         shell: pwsh
         env:
@@ -138,14 +154,17 @@ jobs:
             $actual = (Get-FileHash "release/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($actual -cne $expected) { throw "Checksum mismatch for $file" }
           }
-          $zip = "Metro_Moral_Tracker_Ingame.zip"
-          $nativeLines = @(Get-Content native/SHA256-INGAME.txt)
-          if ($nativeLines.Count -ne 1 -or $nativeLines[0] -notmatch '^[a-f0-9]{64}  Metro_Moral_Tracker_Ingame\.zip$') { throw "Invalid native checksum" }
-          $nativeHash = (Get-FileHash "native/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($nativeHash -cne ($nativeLines[0] -split '\s+')[0]) { throw "Native checksum mismatch" }
-          Copy-Item "native/$zip" release/
-          $nativeLines | Add-Content -Encoding ascii release/SHA256SUMS.txt
-          Get-Content native/BUILD_INFO_INGAME.txt | Add-Content -Encoding utf8 release/BUILD_INFO.txt
+          foreach ($language in @("DE", "EN")) {
+            $zip = "Metro_Moral_Tracker_Ingame_$language.zip"
+            $nativeLines = @(Get-Content "native/$language/SHA256-INGAME-$language.txt")
+            if ($nativeLines.Count -ne 1 -or $nativeLines[0] -notmatch ('^[a-f0-9]{64}  ' + [regex]::Escape($zip) + '$')) { throw "Invalid native checksum ($language)" }
+            $nativeHash = (Get-FileHash "native/$language/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($nativeHash -cne ($nativeLines[0] -split '\s+')[0]) { throw "Native checksum mismatch ($language)" }
+            Copy-Item "native/$language/$zip" release/
+            $nativeLines | Add-Content -Encoding ascii release/SHA256SUMS.txt
+            Get-Content "native/$language/BUILD_INFO_INGAME_$language.txt" | Add-Content -Encoding utf8 release/BUILD_INFO.txt
+          }
+          if ((Get-Content release/SHA256SUMS.txt).Count -ne 4) { throw "Expected four downloads" }
           gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName
           if ($LASTEXITCODE -eq 0) {
             Write-Host "Release already exists; not overwriting it."
@@ -155,5 +174,5 @@ jobs:
           $existing = git ls-remote --tags origin "refs/tags/$tag"
           if ($LASTEXITCODE -ne 0) { throw "Cannot inspect remote tag" }
           if ($existing) { throw "Tag already exists without a release; inspect manually." }
-          gh release create $tag release/Metro_Moral_Tracker.exe release/Metro_Moral_Tracker_Steam_Overlay.exe release/Metro_Moral_Tracker_Ingame.zip release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
+          gh release create $tag release/Metro_Moral_Tracker.exe release/Metro_Moral_Tracker_Steam_Overlay.exe release/Metro_Moral_Tracker_Ingame_DE.zip release/Metro_Moral_Tracker_Ingame_EN.zip release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
