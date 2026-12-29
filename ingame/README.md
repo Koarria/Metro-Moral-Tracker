@@ -1,6 +1,6 @@
-# Metro Moral Tracker – Ingame-Mod 1.1.4 (M02 Test)
+# Metro Moral Tracker – Ingame-Mod 1.1.4
 
-**M02-Testkandidat:** Control Flow Guard, feste Bibliotheksversionen per Commit und Vergleich zweier DLL-Builds. Wie bei M01 gilt: getrennte Initialisierung und DXGI-Erkennung wie bei Exodus, mit unverändertem DX11-HUD und allen bisherigen FSR-Erkennungspfaden. Erst nach praktischem Spieltest freigeben.
+**Neu in 1.1.4:** Control Flow Guard, feste Bibliotheksversionen per Commit und Vergleich zweier DLL-Builds. Getrennte Initialisierung und DXGI-Erkennung wie bei Exodus, mit unverändertem DX11-HUD und allen bisherigen FSR-Erkennungspfaden. Der praktische M02-Spieltest einschließlich mehrfacher Grafikeinstellungswechsel war erfolgreich. Der reguläre CI-Build prüft diese Sicherheitsmerkmale und die Übereinstimmung der DLLs aus zwei unabhängigen Build-Verzeichnissen vor jeder Veröffentlichung.
 
 **Neu in 1.1.3:** sechs im Spiel bestätigte Facility-Hinweise, einschließlich der Gesprächsreihenfolge und des ersten +2-Lagerbonus am Ausgang des Kühlraums. Nur eigene Tracker-DLL ersetzen, bestehende INI behalten.
 
@@ -11,7 +11,7 @@ Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Red
 ## Installation
 
 1. Spiel beenden.
-2. `Metro_Moral_Tracker_Ingame_DE.zip` aus dem M02-GitHub-Actions-Artefakt (DE) herunterladen und entpacken.
+2. `Metro_Moral_Tracker_Ingame_DE.zip` aus dem [separaten Ingame-Release v1.1.4](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.4) herunterladen und entpacken.
 3. `dinput8.dll` und `MetroMoralTracker.ini` neben `metro.exe` in den Spielordner kopieren. Eine zuvor installierte, eigene Tracker-DLL kann ersetzt werden (vorher sichern). **Eine fremde dinput8.dll nicht überschreiben**: andere Mods, die denselben DLL-Namen verwenden, sind nicht auf Kompatibilität geprüft.
 4. Nur eine Sprachvariante installieren. Beide ZIPs verwenden dieselben Dateinamen. Für einen Sprachwechsel bei geschlossenem Spiel nur die eigene Tracker-DLL ersetzen. Eine bereits konfigurierte INI behalten. Fehlt sie, wird sie beim Spielstart nach Möglichkeit mit Standardwerten angelegt.
 5. Metro starten und einen Spielstand laden.

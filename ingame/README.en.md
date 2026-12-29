@@ -1,6 +1,6 @@
-# Metro Moral Tracker – In-game HUD 1.1.4 (M02 test)
+# Metro Moral Tracker – In-game HUD 1.1.4
 
-**M02 test candidate:** Control Flow Guard, pinned library commits and two-build DLL comparison. As in M01, Separate startup and DXGI discovery as in the Exodus mod; retain the DX11 HUD and all three existing FSR discovery paths. Real-game validation is required before publication.
+**New in 1.1.4:** Control Flow Guard, pinned library commits and two-build DLL comparison. Separate startup and DXGI discovery as in the Exodus mod, retaining the DX11 HUD and all three existing FSR discovery paths. The M02 gameplay test, including repeated graphics settings changes, was successful. The regular CI build checks these security properties and identical DLL output from two independent build directories before publication.
 
 **New in 1.1.3:** six Facility hints confirmed in gameplay, including conversation order and the first +2 storage bonus at the cold storage exit. Replace only your tracker DLL and retain your existing INI.
 
@@ -11,7 +11,7 @@ A standalone English in-game HUD for the main campaign of **Metro: Last Light Re
 ## Installation
 
 1. Close the game.
-2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the M02 GitHub Actions artifact (EN).
+2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the [separate in-game v1.1.4 release](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.4).
 3. Copy `dinput8.dll` and `MetroMoralTracker.ini` into the game directory, next to `metro.exe`. Do not overwrite another mod's dinput8.dll. Back up your previous tracker DLL before replacing it.
 4. Keep your existing personalized tracker INI if you have one. A missing INI will be created with default settings when possible.
 5. Launch Metro and load a main campaign save.

@@ -51,6 +51,10 @@ jobs:
               mode=ingame
             fi
           fi
+          # One-time promotion of the exact accepted M02 build; no binary rebuild.
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$BEFORE" == 897a0026ae739bc66226439b852c99e13a4dcf87 && "$(cat ingame/VERSION)" == 1.1.4 && "$(cat VERSION)" == "$(git show "$BEFORE:VERSION")" ]]; then
+            mode=promote-1.1.4
+          fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "Release mode: $mode"
 
@@ -109,6 +113,7 @@ jobs:
 
   build-ingame:
     needs: plan
+    if: needs.plan.outputs.mode != 'promote-1.1.4'
     strategy:
       fail-fast: false
       matrix:
@@ -134,11 +139,17 @@ jobs:
       - name: Configure native x64 DLL
         run: cmake -S ingame -B ingame/${{ matrix.build_dir }} -A x64 -DMETRO_HUD_ENGLISH=${{ matrix.english }}
       - name: Build native DLL and tests
-        run: cmake --build ingame/${{ matrix.build_dir }} --config Release
+        run: cmake --build ingame/${{ matrix.build_dir }} --config Release --parallel 4
       - name: Run C++ regression tests
         run: ctest --test-dir ingame/${{ matrix.build_dir }} -C Release --output-on-failure
       - name: Package native in-game HUD
         run: python ingame/package_release.py --language ${{ matrix.language }}
+      - name: Configure clean second build
+        run: cmake -S ingame -B ingame/repeat -A x64 -DMETRO_HUD_ENGLISH=${{ matrix.english }}
+      - name: Rebuild DLL independently in the second directory
+        run: cmake --build ingame/repeat --config Release --target dinput8 --parallel 4
+      - name: Verify hardening, dependency revisions, equal DLLs and package
+        run: python ingame/verify_m02.py ${{ matrix.language }}
       - name: Record native source revision and build settings
         shell: pwsh
         run: |
@@ -155,6 +166,7 @@ jobs:
           path: |
             ingame/dist/Metro_Moral_Tracker_Ingame_${{ matrix.language }}.zip
             ingame/dist/SHA256-INGAME-${{ matrix.language }}.txt
+            ingame/dist/SECURITY-${{ matrix.language }}.txt
             ingame/dist/BUILD_INFO_INGAME_${{ matrix.language }}.txt
           if-no-files-found: error
           retention-days: 30
@@ -207,6 +219,7 @@ jobs:
             $nativeHash = (Get-FileHash "native/$language/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($nativeHash -cne ($nativeLines[0] -split '\s+')[0]) { throw "Native checksum mismatch ($language)" }
             Copy-Item "native/$language/$zip" release/
+            Copy-Item "native/$language/SECURITY-$language.txt" release/
             $nativeLines | Add-Content -Encoding ascii release/SHA256SUMS.txt
             Get-Content "native/$language/BUILD_INFO_INGAME_$language.txt" | Add-Content -Encoding utf8 release/BUILD_INFO.txt
           }
@@ -220,7 +233,7 @@ jobs:
           $existing = git ls-remote --tags origin "refs/tags/$tag"
           if ($LASTEXITCODE -ne 0) { throw "Cannot inspect remote tag" }
           if ($existing) { throw "Tag already exists without a release; inspect manually." }
-          gh release create $tag release/Metro_Moral_Tracker.exe release/Metro_Moral_Tracker_Browser_Overlay.exe release/Metro_Moral_Tracker_Ingame_DE.zip release/Metro_Moral_Tracker_Ingame_EN.zip release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
+          gh release create $tag release/Metro_Moral_Tracker.exe release/Metro_Moral_Tracker_Browser_Overlay.exe release/Metro_Moral_Tracker_Ingame_DE.zip release/Metro_Moral_Tracker_Ingame_EN.zip release/SHA256SUMS.txt release/BUILD_INFO.txt release/SECURITY-DE.txt release/SECURITY-EN.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
 
 
@@ -259,6 +272,7 @@ jobs:
             $nativeHash = (Get-FileHash "native/$language/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($nativeHash -cne ($nativeLines[0] -split '\s+')[0]) { throw "Native checksum mismatch ($language)" }
             Copy-Item "native/$language/$zip" release/
+            Copy-Item "native/$language/SECURITY-$language.txt" release/
             $nativeLines | Add-Content -Encoding ascii release/SHA256SUMS.txt
             Get-Content "native/$language/BUILD_INFO_INGAME_$language.txt" | Add-Content -Encoding utf8 release/BUILD_INFO.txt
           }
@@ -272,5 +286,79 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Cannot inspect remote tag" }
           if ($existing) { throw "Tag already exists without a release; inspect manually." }
           # Keep the latest full release as the default destination for EXE downloads.
-          gh release create $tag release/Metro_Moral_Tracker_Ingame_DE.zip release/Metro_Moral_Tracker_Ingame_EN.zip release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --latest=false --title "Metro Moral Tracker Ingame v$version" --notes-file ingame/CHANGELOG.md
+          gh release create $tag release/Metro_Moral_Tracker_Ingame_DE.zip release/Metro_Moral_Tracker_Ingame_EN.zip release/SHA256SUMS.txt release/BUILD_INFO.txt release/SECURITY-DE.txt release/SECURITY-EN.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --latest=false --title "Metro Moral Tracker Ingame v$version" --notes-file ingame/CHANGELOG.md
           if ($LASTEXITCODE -ne 0) { throw "In-game release publication failed" }
+
+  publish-ingame-114:
+    needs: plan
+    if: needs.plan.outputs.mode == 'promote-1.1.4' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify tested source and download original M02 archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source=f95df42414fda6f4e01adaa8f1b2dec9bfa0eb4a
+          test "$(cat ingame/VERSION)" = 1.1.4
+          # Only release documentation and workflow may differ from the tested tree.
+          git diff --exit-code "$source" HEAD -- . ':!.github/workflows/build.yml' ':!ingame/README.md' ':!ingame/README.en.md' ':!ingame/CHANGELOG.md'
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52556229442" --jq '[.head_sha,.conclusion] | join(" ")')"
+          test "$run" = "$source success"
+          mkdir -p native release
+          for lang in DE EN; do
+            if [[ "$lang" == DE ]]; then
+              id=18159761605
+              sha=2b53d1ef4acb63a5d55fe75ec08244225a52ce46856d7e96ca96d67bb9c30f93
+            else
+              id=18159328791
+              sha=a0e99c65b32cf65e0be23d62eb1e9a3591f916d4e11031c92e20c9e2beccca8e
+            fi
+            curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "native/$lang.zip"
+            echo "$sha  native/$lang.zip" | sha256sum --check
+            unzip -q "native/$lang.zip" -d "native/$lang"
+            zip="Metro_Moral_Tracker_Ingame_$lang.zip"
+            (cd "native/$lang"; sha256sum --check "SHA256-INGAME-$lang.txt")
+            cp "native/$lang/$zip" "native/$lang/SECURITY-$lang.txt" release/
+            cat "native/$lang/SHA256-INGAME-$lang.txt" >> release/SHA256SUMS.txt
+            cat "native/$lang/BUILD_INFO_INGAME_$lang.txt" >> release/BUILD_INFO.txt
+          done
+          python - <<'PY'
+          import hashlib, zipfile
+          from pathlib import Path
+          expected = {
+              "DE": "3d22876f39547a2591f6bbe4e152dac9bf5ddf1fa2ed98eef1d6df16491131c3",
+              "EN": "2b9b8fb9fced4b1319fdc4cd234fe180e1ea929709c77f64b4dc0d0b39f0a883",
+          }
+          for lang, digest in expected.items():
+              with zipfile.ZipFile(f"release/Metro_Moral_Tracker_Ingame_{lang}.zip") as z:
+                  if z.testzip() is not None or hashlib.sha256(z.read("dinput8.dll")).hexdigest() != digest:
+                      raise SystemExit(f"Unexpected {lang} DLL")
+              report = Path(f"release/SECURITY-{lang}.txt").read_text()
+              if report.count(digest) != 2:
+                  raise SystemExit(f"Unexpected {lang} security report")
+          PY
+          (cd release; sha256sum --check SHA256SUMS.txt)
+      - name: Publish the tested packages as a separate in-game release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=ingame-v1.1.4
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName; then
+            echo "Release already exists; not overwriting it."
+            exit 0
+          fi
+          existing="$(git ls-remote --tags origin "refs/tags/$tag")"
+          test -z "$existing"
+          gh release create "$tag" release/Metro_Moral_Tracker_Ingame_DE.zip release/Metro_Moral_Tracker_Ingame_EN.zip release/SHA256SUMS.txt release/BUILD_INFO.txt release/SECURITY-DE.txt release/SECURITY-EN.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Metro Moral Tracker Ingame v1.1.4" --notes-file ingame/CHANGELOG.md

@@ -1,12 +1,32 @@
-# Ingame 1.1.4 – M02 security test candidate
+# Metro Moral Tracker – Ingame 1.1.4
 
-- Release CFG and stack protection, pinned MinHook and ImGui commits, deterministic linking and an independent second build directory on the same runner. Verify PE and package before upload. No runtime source changes since M01.
+**In-game only / Nur Ingame-Mod (DE + EN).** Desktop and browser executables remain at [v1.5.3](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/v1.5.3).
 
-- Independent DirectInput forwarding and game-only startup; validated executable name and SHA-256 before graphics initialization and memory reading.
-- Renderer and DXGI hook discovery separated. Observe real factory/chain creation, with all three existing compatibility probes retained (legacy DX11, flip DX11 and DX12 method discovery).
-- Preserve the DX11 surface selection, backend retry, render state and hotkey behavior from 1.1.3; task catalog, points, configuration and desktop/browser variants unchanged.
-- Windows tests cover wrong executable identity, live factory/Present/Present1, resolution changes, and prior pixel/state-restoration regression cases.
-- Candidate only: validate in the real game with FSR before publishing a release. A security scan is not a functional or security guarantee.
+## Improvements
+
+- Hardened native DLL builds: Control Flow Guard, stack protection, ASLR and DEP/NX; pinned MinHook and Dear ImGui dependency revisions.
+- Independent second build directory on the same runner, byte-for-byte DLL comparison, PE security checks and archive verification now required in the regular CI pipeline.
+- Separate DirectInput forwarding, game-only startup and verified executable identity before graphics initialization and moral-memory reading.
+- Renderer and DXGI discovery separated, with all three existing compatibility paths preserved. The DX11 HUD, FSR recovery, task catalog, scoring, hotkeys and INI behavior remain intact.
+- Both language builds passed the automated native tests and security checks. The user confirmed successful gameplay and repeated graphics settings changes with the M02 test candidate.
+
+## Verbesserungen
+
+- Erhöhte DLL-Build-Sicherheit: Control Flow Guard, Stack-Schutz, ASLR und DEP/NX; festgelegte MinHook- und ImGui-Commits.
+- Zweiter Build im separaten Verzeichnis desselben Runners, DLL-Bytevergleich, PE-Sicherheitsprüfung und Archivprüfung künftig im regulären CI-Build verpflichtend.
+- Getrennte DirectInput-Weiterleitung und Spielinitialisierung; Prüfung der EXE-Identität vor der Grafikinitialisierung und dem Auslesen der Moralpunkte.
+- Render- und DXGI-Erkennung getrennt; alle drei Kompatibilitätspfade, der FSR-Fix und die bisherigen HUD-Funktionen, Aufgaben, Punkte, Tasten und INI-Einstellungen bleiben erhalten.
+- Beide Sprachfassungen haben die automatisierten Tests und Sicherheitsprüfungen bestanden. Der Nutzer bestätigte den M02-Spieltest einschließlich mehrfacher Grafikeinstellungswechsel.
+
+## Downloads and provenance / Downloads und Herkunft
+
+These are the original M02 archives from [successful build 52556229442](https://github.com/Koarria/Metro-Moral-Tracker/actions/runs/52556229442), source commit `f95df42414fda6f4e01adaa8f1b2dec9bfa0eb4a`. The release preserves the tested DLL and archive bytes. Their bundled README still refers to M02; the repository documentation reflects the release. SHA-256 checksums, build provenance and both security reports are included as separate release assets. DLLs are unsigned; security checks do not guarantee absence of malware.
+
+Dies sind die unveränderten M02-Archive des oben verlinkten Builds. Die mitgelieferten README-Dateien nennen daher noch M02. Die Repository-Dokumentation wurde aktualisiert. Prüfsummen, Build-Herkunft und Sicherheitsberichte liegen als separate Release-Dateien bei. Die DLLs sind nicht digital signiert; die Prüfungen sind keine Garantie für Schadsoftwarefreiheit.
+
+**Update:** Close Metro, download your language ZIP, replace only your own tracker `dinput8.dll` and keep your existing INI. Do not overwrite another mod's DLL.
+
+**Aktualisieren:** Spiel schließen, Sprach-ZIP laden, nur die eigene Tracker-`dinput8.dll` ersetzen, vorhandene INI behalten. Keine fremde DLL überschreiben.
 
 # Metro Moral Tracker – Ingame 1.1.3
 
