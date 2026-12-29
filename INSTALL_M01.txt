@@ -1,0 +1,15 @@
+Metro Exodus Enhanced Edition - Ingame M01 DX12 TEST
+======================================================
+1. Spiel beenden.
+2. dinput8.dll und MetroExodusMoralTracker.ini neben MetroExodus.exe kopieren.
+   Keine DLL einer anderen Mod ueberschreiben.
+3. Spiel starten und beliebigen Spielstand laden.
+4. F9 zeigt Details, F10 blendet das HUD ein/aus.
+5. Grafikoptionen, Aufloesung, Vollbildmodus und Alt+Tab testen.
+   Der Frame-Zaehler soll weiterlaufen; Renderer-Start steigt bei Neuaufbau.
+   Kein neues Kapitel spielen. Noch keine Moralpunkte (M01).
+6. Bei Problemen Spiel beenden, eigene dinput8.dll entfernen und
+   MetroExodus_M01.log aus dem Spielordner zurueckmelden.
+   Die kleine lokale Diagnose ist nur fuer M01; Diagnostics=0 deaktiviert sie.
+Kein Python, kein Visual Studio, keine Netzwerkverbindung erforderlich.
+M01 ist ein Testbuild; Ingame-Kompatibilitaet noch nicht bestaetigt.
