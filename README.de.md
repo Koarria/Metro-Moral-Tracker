@@ -11,7 +11,7 @@ Vier eigenständige Windows-Downloads für die Hauptkampagne von **Metro: Last L
 | `Metro_Moral_Tracker_Ingame_DE.zip` | Native DirectX-11-Ingame-Mod (Deutsch) | Nein |
 | `Metro_Moral_Tracker_Ingame_EN.zip` | Native DirectX-11-Ingame-Mod (Englisch) | Nein |
 
-Beide EXEs enthalten Python. Die Ingame-Mod benötigt keine EXE. Alle vier Downloads befinden sich im gemeinsamen [Release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest). **Aktueller Ingame-Hotfix:** [v1.1.3 (DE / EN)](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.3) korrigiert die Facility-Hinweise. Die EXEs bleiben v1.5.3.
+Beide EXEs enthalten Python. Die Ingame-Mod benötigt keine EXE. **Aktuelles Ingame-Release:** [v1.1.4 (DE / EN)](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.4) verbessert die Build-Sicherheit und erhält den FSR-Fix. Die EXEs bleiben v1.5.3 im gemeinsamen [Release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest).
 
 ## Start – native Ingame-Mod
 
