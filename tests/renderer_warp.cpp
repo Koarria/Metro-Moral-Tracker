@@ -3,6 +3,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include "renderer_dx12.h"
 #include "tracker_win.h"
+#include "tasks.h"
 #include <wrl/client.h>
 #include <cstdio>
 #include <cassert>
@@ -17,7 +18,7 @@ static bool flush(ID3D12Device* d,ID3D12CommandQueue* q){
     CloseHandle(event);return success;
 }
 static HWND window(){
-    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Exodus M03 WARP test",WS_OVERLAPPEDWINDOW,
+    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Exodus M04 WARP test",WS_OVERLAPPEDWINDOW,
         20,20,800,600,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(w){ShowWindow(w,SW_SHOW);UpdateWindow(w);}
     return w;
@@ -48,6 +49,31 @@ static bool present_and_check(IDXGISwapChain1* sc,ID3D12Device* d,ID3D12CommandQ
     }
     return true;
 }
+// Use real catalog entries, maximum mark captions and no page selection.
+static void show_all_tasks(const char* region,bool stress){
+    tracker::Snapshot sample;sample.level=region;sample.player=0x100000;
+    sample.achievements_valid=true;sample.markers.fill(tracker::Presence::absent);
+    if(sample.level=="m3/08_desert")sample.records={{1,0}};
+    else sample.records={{10,0},{-5,0}};
+    auto view=tracker::model(sample);
+    view.tasks.valid=true;
+    for(const auto& task:tracker::tasks_for(region))if(stress){
+        if(task.points.empty())view.tasks.marks[task.key]={tracker::Mark::unclear,{},1,false};
+        else if(task.points[0]<0)view.tasks.marks[task.key]={tracker::Mark::likely_deduction,task.points,2,true};
+        else view.tasks.marks[task.key]={tracker::Mark::likely,task.points,1,false};
+    }
+    tracker_test_view(view);renderer_test_hints(true);
+}
+static bool complete(unsigned p,unsigned n,float min_px){
+    const auto stats=renderer_test_stats();
+    if(stats.positive!=p||stats.negative!=n||stats.hint_body_pixels<min_px){
+        std::fprintf(stderr,"Incomplete or undersized task lists: %u/%u (expected %u/%u), body %.2f px\n",
+            stats.positive,stats.negative,p,n,stats.hint_body_pixels);
+        return false;
+    }
+    std::printf("All task rows rendered: %u positive/neutral, %u negative, body %.2f px.\n",p,n,stats.hint_body_pixels);
+    return true;
+}
 int main(){
     HWND w=window();
     if(!w||!IsWindowVisible(w)){if(w)DestroyWindow(w);return 77;}
@@ -67,27 +93,31 @@ int main(){
     auto sc=chain(f.Get(),q.Get(),w,640,480);
     if(!sc||!present_and_check(sc.Get(),d.Get(),q.Get(),640,480,0))return 2;
     const auto old=renderer_test_stats();
-    tracker::Snapshot sample;sample.level="m3/12_valley";sample.player=0x100000;sample.records={{10,0},{10,0},{-5,0}};
-    sample.achievements_valid=true;sample.markers.fill(tracker::Presence::absent);
-    sample.markers[0]=sample.markers[1]=tracker::Presence::present;
-    auto view=tracker::model(sample);
-    view.tasks.valid=true;view.tasks.marks["wolf"]={tracker::Mark::done,{10},1,false};
-    view.tasks.marks["camp_1"]={tracker::Mark::likely,{10},1,false};
-    view.tasks.marks["wolf_harm"]={tracker::Mark::deduction,{-5},1,false};
-    tracker_test_view(view);
-    renderer_test_hints(true,0);
+    show_all_tasks("m3/06_bridge",true);
     if(FAILED(sc->ResizeBuffers(3,1920,1080,DXGI_FORMAT_R8G8B8A8_UNORM,0))||
-       !present_and_check(sc.Get(),d.Get(),q.Get(),1920,1080,old.submissions))return 3;
+       !present_and_check(sc.Get(),d.Get(),q.Get(),1920,1080,old.submissions)||!complete(7,8,16.0f))return 3;
     auto changed=renderer_test_stats();
-    renderer_test_hints(true,2);
     if(changed.generation<=old.generation)return 4;
+    show_all_tasks("m3/08_desert",true);
+    if(!present_and_check(sc.Get(),d.Get(),q.Get(),1920,1080,changed.submissions)||!complete(12,1,16.0f))return 9;
+    changed=renderer_test_stats();
+    show_all_tasks("m3/12_valley",true);
+    if(!present_and_check(sc.Get(),d.Get(),q.Get(),1920,1080,changed.submissions)||!complete(8,11,16.0f))return 10;
+    changed=renderer_test_stats();
+    // Hiding the spoilers removes both lists, but the main HUD stays visible.
+    renderer_test_hints(false);
+    if(!present_and_check(sc.Get(),d.Get(),q.Get(),1920,1080,changed.submissions)||!complete(0,0,0))return 11;
+    changed=renderer_test_stats();
+    show_all_tasks("m3/12_valley",true);
+    hotkeys::Settings mirrored;mirrored.position=hotkeys::HudPosition::topRight;
+    renderer_configure(mirrored);
     sc.Reset();DestroyWindow(w);
     HWND w2=window();if(!w2)return 5;
     // Another real swapchain and queue; not the original dummy queue.
     ComPtr<ID3D12CommandQueue> q2;
     if(FAILED(d->CreateCommandQueue(&qd,IID_PPV_ARGS(&q2))))return 6;
     auto sc2=chain(f.Get(),q2.Get(),w2,2560,1440);
-    if(!sc2||!present_and_check(sc2.Get(),d.Get(),q2.Get(),2560,1440,changed.submissions))return 7;
+    if(!sc2||!present_and_check(sc2.Get(),d.Get(),q2.Get(),2560,1440,changed.submissions)||!complete(8,11,21.f))return 7;
     const auto newest=renderer_test_stats();
     if(newest.generation<=changed.generation)return 8;
     sc2.Reset();DestroyWindow(w2);

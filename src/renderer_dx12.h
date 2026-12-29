@@ -20,7 +20,7 @@ bool start_dxgi_hooks() noexcept;
 void probe_dx12_hooks() noexcept;
 
 #ifdef METRO_RENDERER_TEST
-struct RendererTestStats {unsigned long long generation,submissions;UINT width,height;bool layout_fits;};
+struct RendererTestStats {unsigned long long generation,submissions;UINT width,height;bool layout_fits;unsigned positive,negative;float hint_body_pixels;};
 RendererTestStats renderer_test_stats();
-void renderer_test_hints(bool visible,int page);
+void renderer_test_hints(bool visible);
 #endif

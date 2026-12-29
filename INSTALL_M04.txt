@@ -1,16 +1,25 @@
-METRO EXODUS ENHANCED EDITION - MORAL TRACKER M03 (Testversion)
+METRO EXODUS ENHANCED EDITION - MORAL TRACKER M04 (Testversion)
 
-Update von M02:
+Update von M03:
 1. Spiel vollständig beenden.
 2. Bestehende dinput8.dll sichern.
 3. Neue dinput8.dll neben MetroExodus.exe kopieren.
 4. Vorhandene MetroExodusMoralTracker.ini behalten.
-   Für neue Optionen die beigefügte INI verwenden oder Optionen ergänzen.
 5. Spiel starten. Kein Python, kein Zusatzprogramm, kein Internet nötig.
 
-F9: Hinweise zum aktuellen Moralgebiet ein-/ausblenden.
+F11: Hinweise zum aktuellen Moralgebiet ein-/ausblenden.
 F10: gesamtes HUD ein-/ausblenden.
-Bild↑ / Bild↓: Seiten der Moralaufgaben.
+F9 bleibt für das Schnellladen im Spiel frei.
+Ältere INI-Einstellungen mit ToggleHints=F9 werden beim Lesen auf F11
+umgestellt; die Datei selbst wird nicht geändert. F9 wird von der Mod
+freigehalten. Alte PagePrevious/PageNext-Einträge werden ignoriert.
+
+Die beiden Hinweispanels werden gleichzeitig angezeigt:
+- Punkte & Empfehlungen: alle positiven Aufgaben und neutralen Tipps.
+- Punkteabzüge vermeiden: alle negativen Ereignisse.
+Kein Blättern oder Scrollen, alle Beschreibungen bleiben vorhanden.
+Automatische Aufteilung nach Platz und Textlänge; bei kleinen Auflösungen
+oder erhöhtem ScalePercent wird die Hinweisgröße bei Bedarf angepasst.
 Hinweise beginnen ausgeblendet und werden bei Kapitel-/Spielerwechsel verborgen.
 
 Grün = erledigt; Gelb = vermutlich erledigt / unklar;
@@ -20,10 +29,9 @@ Nicht geladene Skripte oder uneindeutige Zustände können Markierungen
 verschwinden lassen. Die Summe der Punkte bleibt davon unabhängig.
 Stern *: Details der Aufgabe noch nicht vollständig bestätigt.
 
-INI [Hotkeys]: ToggleHints, ToggleHUD, PagePrevious, PageNext.
+INI [Hotkeys]: ToggleHints, ToggleHUD (nicht F9 verwenden).
 INI [HUD]: Position=TopLeft oder TopRight; ScalePercent=100 (80 bis 150).
-M03 hat größere Schrift und höheren Kontrast für 1080p. Andere Auflösungen
-werden weiterhin automatisch skaliert; große Panels passen sich dem Platz an.
+M03-Schriftgröße bei standardmäßigem 1080p bleibt weitgehend erhalten.
 
 Nur die bereits geprüfte Steam Enhanced Edition EXE wird unterstützt
 (SHA256 4cd2d25479ff0b574e89bcb0351f73028bf3a232762423a5a24a5b206170f572).

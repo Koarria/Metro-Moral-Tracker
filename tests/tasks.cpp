@@ -159,8 +159,9 @@ int main(){
     s=sample("m3/12_valley",{5,10});r=regional_marks(s,camp);assert(r.marks.at("camp_1").points.size()==2&&r.marks.at("camp_2").points.size()==2);
     s.records.pop_back();r=regional_marks(s,camp);assert(r.marks.at("camp_1").mark==Mark::unclear);
     hud::Hints hints;hints.update("m3/06_bridge",42,true);assert(!hints.visible);
-    hints.toggle();hints.turn(1,hud::pages(15));assert(hints.visible&&hints.page==1);
-    hints.update("m3/12_valley",42,true);assert(!hints.visible&&hints.page==0);
+    hints.toggle();assert(hints.visible);
+    hints.update("m3/06_bridge",42,true);assert(hints.visible);
+    hints.update("m3/12_valley",42,true);assert(!hints.visible);
     hints.toggle();hints.update("",0,false);assert(!hints.visible&&!hints.available);
-    std::cout<<"M03 catalog, registered graph validation, task/debit matching, rollback, attribution and spoiler navigation passed.\n";
+    std::cout<<"M04 catalog, registered graph validation, task/debit matching, rollback, attribution and spoiler visibility passed.\n";
 }

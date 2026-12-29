@@ -23,7 +23,7 @@ void diagnostic_init(HMODULE module) noexcept {
         const auto ini=dir+L"MetroExodusMoralTracker.ini";
         enabled=GetPrivateProfileIntW(L"Development",L"Diagnostics",1,ini.c_str())!=0;
         if(!enabled)return;
-        path=dir+L"MetroExodus_M03.log";
+        path=dir+L"MetroExodus_M04.log";
         HANDLE f=CreateFileW(path.c_str(),GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,
                              nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
         if(f!=INVALID_HANDLE_VALUE)CloseHandle(f);else enabled=false;

@@ -6,7 +6,7 @@
 
 // Windows virtual-key codes, independent of Windows headers for portable tests.
 namespace hotkeys {
-struct Keys { int hints=0x78, hud=0x79, previous=0x21, next=0x22; }; // F9 / F10
+struct Keys { int hints=0x7A, hud=0x79; }; // F11 / F10
 enum class HudPosition { topLeft, topRight };
 struct Settings { Keys keys; HudPosition position=HudPosition::topLeft; int scale=100; };
 inline constexpr const char* position_name(HudPosition p){
@@ -14,13 +14,11 @@ inline constexpr const char* position_name(HudPosition p){
 }
 inline constexpr char iniName[]="MetroExodusMoralTracker.ini";
 inline constexpr char defaultIni[]=
-    "; Metro Exodus Moral Tracker - M03\n"
-    "; F9: Hinweise, F10: HUD, PageUp/PageDown: Seiten. Spiel nach Aenderungen neu starten.\n"
+    "; Metro Exodus Moral Tracker - M04\n"
+    "; F11: Hinweise, F10: HUD. F9 bleibt fuer Schnellladen frei. Spiel nach Aenderungen neu starten.\n"
     "[Hotkeys]\n"
-    "ToggleHints=F9\n"
+    "ToggleHints=F11\n"
     "ToggleHUD=F10\n"
-    "PagePrevious=PageUp\n"
-    "PageNext=PageDown\n"
     "\n"
     "[HUD]\n"
     "Position=TopLeft\n"
@@ -152,23 +150,16 @@ inline ParseResult parse_ini(std::string_view bytes){
         }
         int key=parse_key(line.substr(eq+1));
         if(name=="TOGGLEHINTS"){
-            result.invalidHints=key==0;result.keys.hints=key?key:Keys{}.hints;
+            // F9 is the game's quickload key. This also migrates the
+            // old M01-M03 default without overwriting the user's INI.
+            result.invalidHints=key==0||key==0x78;
+            result.keys.hints=result.invalidHints?Keys{}.hints:key;
         }else if(name=="TOGGLEHUD"){
-            result.invalidHud=key==0;result.keys.hud=key?key:Keys{}.hud;
-        }else if(name=="PAGEPREVIOUS")result.keys.previous=key?key:Keys{}.previous;
-        else if(name=="PAGENEXT")result.keys.next=key?key:Keys{}.next;
+            result.invalidHud=key==0||key==0x78;result.keys.hud=result.invalidHud?Keys{}.hud:key;
+        }
     }
     // Never let one key toggle both views, including after an invalid value.
     if(result.keys.hints==result.keys.hud){result.conflict=true;result.keys={};}
-    // Retain legacy F9/F10 assignments, even if they used page keys.
-    auto& k=result.keys;
-    auto free_key=[&](int chosen,int other){
-        for(int p:{chosen,0x21,0x22,0x76,0x77,0x74,0x75})
-            if(p!=k.hints&&p!=k.hud&&p!=other)return p;
-        return 0x23;
-    };
-    k.previous=free_key(k.previous,k.next);
-    k.next=free_key(k.next,k.previous);
     return result;
 }
 inline bool pressed(bool& held,bool down,bool foreground){
