@@ -40,7 +40,7 @@ bool supported_exe(){
         ok=BCryptHashData(hash,buffer,n,0)>=0;
     }
     if(ok)ok=BCryptFinishHash(hash,digest,sizeof digest,0)>=0;
-    if(hash)BCryptDestroyHash(hash);if(alg)BCryptCloseAlgorithmProvider(alg);CloseHandle(f);
+    if(hash)BCryptDestroyHash(hash);if(alg)BCryptCloseAlgorithmProvider(alg,0);CloseHandle(f);
     if(!ok)return false;
     char hex[65]{};const char* digits="0123456789abcdef";
     for(unsigned i=0;i<32;++i){hex[2*i]=digits[digest[i]>>4];hex[2*i+1]=digits[digest[i]&15];}

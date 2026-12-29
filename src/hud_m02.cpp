@@ -55,13 +55,13 @@ void hud_draw_m02(const tracker::View& v,const hotkeys::Settings& settings,bool 
         ImU32 scoreColor=v.threshold?(v.impossible?red:v.score>=v.threshold?(v.estimated?amber:green):amber):ink;
         text(19,43,38,scoreColor,score,true);
         const auto sw=bold->CalcTextSizeA(38*scale,1e9f,0,score.c_str()).x/scale;
-        if(v.threshold)text(24+sw,61,23,muted,"/ "+std::to_string(v.threshold));
+        if(v.threshold)text(24+sw,61,23,muted,(v.estimated?"/ ca. ":"/ ")+std::to_string(v.threshold));
         else text(24+sw,63,14,muted,"Letzter Gebietsstand");
         text(19,89,14,ink,"+"+std::to_string(v.earned)+" erhalten");
         right(89,14,muted,"-"+std::to_string(v.lost)+" verloren");
         if(v.threshold){
             const auto barColor=v.impossible?red:v.score>=v.threshold&&!v.estimated?green:amber;
-            float fraction=std::clamp(float(v.score)/v.threshold,0.f,1.f);
+            float fraction=std::clamp(float(v.score)/float(v.threshold),0.f,1.f);
             dl->AddRectFilled(p(19,111),p(w-19,117),color(64,75,71),2*scale);
             if(fraction>0)dl->AddRectFilled(p(19,111),p(19+(w-38)*fraction,117),barColor,2*scale);
             text(19,125,13,barColor,v.goal,true,w-38);
