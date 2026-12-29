@@ -1,6 +1,6 @@
-# Metro Moral Tracker – Ingame-Mod 1.1.4 (M01 Test)
+# Metro Moral Tracker – Ingame-Mod 1.1.4 (M02 Test)
 
-**M01-Testkandidat:** getrennte Initialisierung und DXGI-Erkennung wie bei Exodus, mit unverändertem DX11-HUD und allen bisherigen FSR-Erkennungspfaden. Erst nach praktischem Spieltest freigeben.
+**M02-Testkandidat:** Control Flow Guard, feste Bibliotheksversionen per Commit und Vergleich zweier DLL-Builds. Wie bei M01 gilt: getrennte Initialisierung und DXGI-Erkennung wie bei Exodus, mit unverändertem DX11-HUD und allen bisherigen FSR-Erkennungspfaden. Erst nach praktischem Spieltest freigeben.
 
 **Neu in 1.1.3:** sechs im Spiel bestätigte Facility-Hinweise, einschließlich der Gesprächsreihenfolge und des ersten +2-Lagerbonus am Ausgang des Kühlraums. Nur eigene Tracker-DLL ersetzen, bestehende INI behalten.
 
@@ -11,7 +11,7 @@ Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Red
 ## Installation
 
 1. Spiel beenden.
-2. `Metro_Moral_Tracker_Ingame_DE.zip` aus dem M01-GitHub-Actions-Artefakt (DE) herunterladen und entpacken.
+2. `Metro_Moral_Tracker_Ingame_DE.zip` aus dem M02-GitHub-Actions-Artefakt (DE) herunterladen und entpacken.
 3. `dinput8.dll` und `MetroMoralTracker.ini` neben `metro.exe` in den Spielordner kopieren. Eine zuvor installierte, eigene Tracker-DLL kann ersetzt werden (vorher sichern). **Eine fremde dinput8.dll nicht überschreiben**: andere Mods, die denselben DLL-Namen verwenden, sind nicht auf Kompatibilität geprüft.
 4. Nur eine Sprachvariante installieren. Beide ZIPs verwenden dieselben Dateinamen. Für einen Sprachwechsel bei geschlossenem Spiel nur die eigene Tracker-DLL ersetzen. Eine bereits konfigurierte INI behalten. Fehlt sie, wird sie beim Spielstart nach Möglichkeit mit Standardwerten angelegt.
 5. Metro starten und einen Spielstand laden.
@@ -65,7 +65,7 @@ Quellen und Zuordnungsgrenzen: [QUELLEN_UND_QA.md](QUELLEN_UND_QA.md) (Achtung S
 ## Lokaler Build
 
 Windows MSVC x64 (VS Community 2026, C++-Desktopentwicklung), CMake, Git und Internet zum Abruf der gepinnten Bibliotheken erforderlich.
-Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt zehn Testprogramme aus, einschließlich echter DX11-WARP-Renderpuffer und Tests für Swap-Chain-Wechsel/erneute Initialisierung. Der M01-Testworkflow auf GitHub Actions baut und testet nur beide HUD-Sprachvarianten und erzeugt ZIP-Artefakte samt SHA-256-Prüfsummen. Er veröffentlicht kein Release.
+Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt zehn Testprogramme aus, einschließlich echter DX11-WARP-Renderpuffer und Tests für Swap-Chain-Wechsel/erneute Initialisierung. Der M02-Testworkflow auf GitHub Actions baut und testet nur beide HUD-Sprachvarianten und erzeugt ZIP-Artefakte samt SHA-256-Prüfsummen. Er veröffentlicht kein Release.
 
 Die M08-Entwicklungsversion wurde im Spiel einschließlich Moralpunktabgleich, Checkpoint-Neuladen, Kapitelwechsel, beiden Hotkeys, linker/rechter Ausrichtung und FOV-Mod bestätigt. Die Release-Bereinigung entfernt nur die Diagnose-Logging-Pfade; native Windows-Builds werden durch CI gebaut, der praktische Test der finalen DLL ist davon getrennt.
 

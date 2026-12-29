@@ -1,4 +1,6 @@
-# Ingame 1.1.4 – M01 architecture test candidate
+# Ingame 1.1.4 – M02 security test candidate
+
+- Release CFG and stack protection, pinned MinHook and ImGui commits, deterministic linking and an independent second build directory on the same runner. Verify PE and package before upload. No runtime source changes since M01.
 
 - Independent DirectInput forwarding and game-only startup; validated executable name and SHA-256 before graphics initialization and memory reading.
 - Renderer and DXGI hook discovery separated. Observe real factory/chain creation, with all three existing compatibility probes retained (legacy DX11, flip DX11 and DX12 method discovery).

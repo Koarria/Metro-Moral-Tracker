@@ -1,0 +1,71 @@
+name: Ingame M02 security test
+
+on:
+  push:
+    branches: [ingame-m02]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metro-ingame-m02-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-ingame:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: DE
+            english: 'OFF'
+            build_dir: build
+          - language: EN
+            english: 'ON'
+            build_dir: build-en
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13.12'
+          architecture: x64
+      - name: Verify translation and catalog parity
+        run: python ingame/verify_localization.py
+      - name: Configure native x64 DLL
+        run: cmake -S ingame -B ingame/${{ matrix.build_dir }} -A x64 -DMETRO_HUD_ENGLISH=${{ matrix.english }}
+      - name: Build native DLL and tests
+        run: cmake --build ingame/${{ matrix.build_dir }} --config Release --parallel 4
+      - name: Run C++ regression tests
+        run: ctest --test-dir ingame/${{ matrix.build_dir }} -C Release --output-on-failure
+      - name: Package native in-game HUD
+        run: python ingame/package_release.py --language ${{ matrix.language }}
+      - name: Configure clean second build
+        run: cmake -S ingame -B ingame/repeat -A x64 -DMETRO_HUD_ENGLISH=${{ matrix.english }}
+      - name: Rebuild DLL independently in the second directory
+        run: cmake --build ingame/repeat --config Release --target dinput8 --parallel 4
+      - name: Verify hardening, dependency revisions, equal DLLs and package
+        run: python ingame/verify_m02.py ${{ matrix.language }}
+      - name: Record native source revision and build settings
+        shell: pwsh
+        run: |
+          @(
+            "In-game ${{ matrix.language }} source commit: $env:GITHUB_SHA"
+            "In-game workflow run: $env:GITHUB_RUN_ID"
+            "$(cmake --version | Select-Object -First 1)"
+            (Get-Content ingame/${{ matrix.build_dir }}/CMakeCache.txt | Where-Object { $_ -match '^CMAKE_GENERATOR(:|_PLATFORM:)' })
+            "MinHook v1.3.4; Dear ImGui v1.91.9b; MSVC x64 Release"
+          ) | Set-Content -Encoding utf8 ingame/dist/BUILD_INFO_INGAME_${{ matrix.language }}.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Metro-Moral-Tracker-Ingame-M02-${{ matrix.language }}-Windows-x64
+          path: |
+            ingame/dist/Metro_Moral_Tracker_Ingame_${{ matrix.language }}.zip
+            ingame/dist/SHA256-INGAME-${{ matrix.language }}.txt
+            ingame/dist/SECURITY-${{ matrix.language }}.txt
+            ingame/dist/BUILD_INFO_INGAME_${{ matrix.language }}.txt
+          if-no-files-found: error
+          retention-days: 30

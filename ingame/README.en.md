@@ -1,6 +1,6 @@
-# Metro Moral Tracker – In-game HUD 1.1.4 (M01 test)
+# Metro Moral Tracker – In-game HUD 1.1.4 (M02 test)
 
-**M01 test candidate:** Separate startup and DXGI discovery as in the Exodus mod; retain the DX11 HUD and all three existing FSR discovery paths. Real-game validation is required before publication.
+**M02 test candidate:** Control Flow Guard, pinned library commits and two-build DLL comparison. As in M01, Separate startup and DXGI discovery as in the Exodus mod; retain the DX11 HUD and all three existing FSR discovery paths. Real-game validation is required before publication.
 
 **New in 1.1.3:** six Facility hints confirmed in gameplay, including conversation order and the first +2 storage bonus at the cold storage exit. Replace only your tracker DLL and retain your existing INI.
 
@@ -11,7 +11,7 @@ A standalone English in-game HUD for the main campaign of **Metro: Last Light Re
 ## Installation
 
 1. Close the game.
-2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the M01 GitHub Actions artifact (EN).
+2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the M02 GitHub Actions artifact (EN).
 3. Copy `dinput8.dll` and `MetroMoralTracker.ini` into the game directory, next to `metro.exe`. Do not overwrite another mod's dinput8.dll. Back up your previous tracker DLL before replacing it.
 4. Keep your existing personalized tracker INI if you have one. A missing INI will be created with default settings when possible.
 5. Launch Metro and load a main campaign save.
@@ -67,6 +67,6 @@ Source and QA: https://github.com/Koarria/Metro-Moral-Tracker/tree/main/ingame (
 
 ## Build from source
 
-On Windows x64, install MSVC C++ desktop development tools, CMake and Git. From the `ingame` directory run `Build.bat EN` (Visual Studio 2026), which builds and tests the English DLL in `build-en\Release\`. The M01 GitHub Actions workflow builds and tests both HUD languages separately and creates ZIP artifacts with SHA-256 checksums; it does not publish a release or rebuild the external EXEs.
+On Windows x64, install MSVC C++ desktop development tools, CMake and Git. From the `ingame` directory run `Build.bat EN` (Visual Studio 2026), which builds and tests the English DLL in `build-en\Release\`. The M02 GitHub Actions workflow builds and tests both HUD languages separately and creates ZIP artifacts with SHA-256 checksums; it does not publish a release or rebuild the external EXEs.
 
 Third-party component licenses: Inter (SIL OFL 1.1), Dear ImGui v1.91.9b (MIT), MinHook v1.3.4 (BSD with third-party notices). Their license texts are included in the archive. This is an unofficial fan-made mod and is not affiliated with the game developer or publisher.

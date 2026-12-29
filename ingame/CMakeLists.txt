@@ -5,9 +5,14 @@ if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
 endif()
 option(METRO_HUD_ENGLISH "Build the English in-game HUD" OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+# Apply CFG to the renderer tests and MinHook as well as the production DLL.
+add_compile_options("$<$<CONFIG:Release>:/guard:cf>" "$<$<CONFIG:Release>:/GS>")
+add_link_options("$<$<CONFIG:Release>:/GUARD:CF>" "$<$<CONFIG:Release>:/DYNAMICBASE>"
+  "$<$<CONFIG:Release>:/HIGHENTROPYVA>" "$<$<CONFIG:Release>:/NXCOMPAT>"
+  "$<$<CONFIG:Release>:/INCREMENTAL:NO>")
 include(FetchContent)
-FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git GIT_TAG v1.3.4 GIT_SHALLOW TRUE)
-FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.91.9b GIT_SHALLOW TRUE)
+FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git GIT_TAG c3fcafdc10146beb5919319d0683e44e3c30d537)
+FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG f5befd2d29e66809cd1110a152e375a7f1981f06)
 FetchContent_MakeAvailable(minhook imgui)
 add_library(dinput8 SHARED src/proxy.cpp src/proxy.def src/renderer.cpp src/hooks_dxgi.cpp src/game_identity_win.cpp src/tracker.cpp src/hud.cpp src/hud_fonts.cpp src/hotkeys_win.cpp
   ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
@@ -18,6 +23,7 @@ target_compile_features(dinput8 PRIVATE cxx_std_17)
 target_compile_definitions(dinput8 PRIVATE NOMINMAX)
 target_compile_options(dinput8 PRIVATE /W4 /EHsc /utf-8)
 target_link_libraries(dinput8 PRIVATE minhook d3d11 d3d12 dxgi user32 bcrypt)
+target_link_options(dinput8 PRIVATE "$<$<CONFIG:Release>:/Brepro>")
 include(CTest)
 add_executable(event_tests tests/events.cpp)
 target_include_directories(event_tests PRIVATE src)
