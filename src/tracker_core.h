@@ -1,0 +1,40 @@
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+#include <array>
+namespace tracker {
+using Addr=std::uint64_t;
+struct Memory {
+    virtual ~Memory()=default;
+    virtual bool read(Addr,void*,std::size_t)=0;
+};
+struct Signature {Addr rva; const char* hex;};
+extern const Signature point_signatures[8],level_signatures[2],achievement_signatures[7];
+bool verify(Memory&,Addr,const Signature&);
+struct Record {
+    std::int32_t points; std::uint32_t handle;
+    bool operator==(const Record& r) const {return points==r.points&&handle==r.handle;}
+};
+enum class Presence {unknown,absent,present};
+enum class Companion {unknown,pending,active,positive,missing,conflict};
+enum class State {waiting,incompatible,other_map,ready};
+struct Snapshot {
+    Addr player=0,point_ptr=0,achievement_ptr=0;
+    std::string level;
+    std::vector<Record> records;
+    std::vector<std::uint8_t> achievement_raw;
+    std::array<Presence,6> markers{};
+    bool achievements_valid=false;
+    bool operator==(const Snapshot& r) const;
+};
+struct View {
+    State state=State::waiting;
+    std::string chapter,goal,forecast;
+    int score=0,earned=0,lost=0,threshold=0,positive=0;
+    bool score_ready=false,estimated=false,impossible=false,forecast_valid=false,forecast_good=false,forecast_bad=false;
+    std::array<Companion,3> companions{};
+};
+bool capture(Memory&,Addr,Snapshot&);
+View model(const Snapshot&);
+}

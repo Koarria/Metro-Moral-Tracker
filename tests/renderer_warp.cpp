@@ -2,6 +2,7 @@
 // No game needed. Skip only when an interactive desktop / WARP is unavailable.
 #define WIN32_LEAN_AND_MEAN
 #include "renderer_dx12.h"
+#include "tracker_win.h"
 #include <wrl/client.h>
 #include <cstdio>
 #include <cassert>
@@ -16,7 +17,7 @@ static bool flush(ID3D12Device* d,ID3D12CommandQueue* q){
     CloseHandle(event);return success;
 }
 static HWND window(){
-    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Exodus M01 WARP test",WS_OVERLAPPEDWINDOW,
+    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Exodus M02 WARP test",WS_OVERLAPPEDWINDOW,
         20,20,800,600,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(w){ShowWindow(w,SW_SHOW);UpdateWindow(w);}
     return w;
@@ -66,6 +67,10 @@ int main(){
     auto sc=chain(f.Get(),q.Get(),w,640,480);
     if(!sc||!present_and_check(sc.Get(),d.Get(),q.Get(),640,480,0))return 2;
     const auto old=renderer_test_stats();
+    tracker::Snapshot sample;sample.level="m3/12_valley";sample.records={{10,0},{10,0},{-5,0}};
+    sample.achievements_valid=true;sample.markers.fill(tracker::Presence::absent);
+    sample.markers[0]=sample.markers[1]=tracker::Presence::present;
+    tracker_test_view(tracker::model(sample));
     if(FAILED(sc->ResizeBuffers(3,800,600,DXGI_FORMAT_R8G8B8A8_UNORM,0))||
        !present_and_check(sc.Get(),d.Get(),q.Get(),800,600,old.submissions))return 3;
     auto changed=renderer_test_stats();

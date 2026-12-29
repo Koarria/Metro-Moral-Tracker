@@ -7,6 +7,7 @@
 #include "renderer_dx12.h"
 #include "diagnostics.h"
 #include "hotkeys_win.h"
+#include "tracker_win.h"
 
 namespace {
 using CreateFn=HRESULT(WINAPI*)(HINSTANCE,DWORD,REFIID,LPVOID*,LPUNKNOWN);
@@ -28,8 +29,9 @@ void initialize_overlay(){
              reinterpret_cast<LPCWSTR>(&initialize_overlay),&pinned))return;
     const auto settings=load_settings(self);
     diagnostic_init(self);
-    diagnostic("Metro Exodus DX12 M01 gestartet. Nur Render-Test, keine Spieldaten.");
+    diagnostic("Metro Exodus DX12 M02 gestartet.");
     renderer_configure(settings);
+    tracker_start();
     if(start_dxgi_hooks()){
         HANDLE t=CreateThread(nullptr,0,probe_thread,nullptr,0,nullptr);
         if(t)CloseHandle(t);

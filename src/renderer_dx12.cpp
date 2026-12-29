@@ -3,6 +3,8 @@
 #include "diagnostics.h"
 #include "render_surface.h"
 #include "frame_ring.h"
+#include "hud_m02.h"
+#include "tracker_win.h"
 #include <wrl/client.h>
 #include <imgui.h>
 #include <imgui_impl_dx12.h>
@@ -98,6 +100,7 @@ struct Backend {
     UINT rtv_stride=0;
     std::uint64_t next_fence=1;
     ImGuiContext* gui=nullptr;
+    ImFont* regular=nullptr;ImFont* bold=nullptr;
     bool win32=false,dx12=false,ready=false,unsafe=false,invalidated=false;
     // Deliberately never destructed at process-detach under loader lock.
     bool removed() const {return device && FAILED(device->GetDeviceRemovedReason());}
@@ -125,7 +128,7 @@ struct Backend {
             if(win32)ImGui_ImplWin32_Shutdown();
             ImGui::DestroyContext(gui);
         }
-        gui=nullptr; win32=dx12=ready=unsafe=invalidated=false;
+        gui=nullptr; regular=bold=nullptr; win32=dx12=ready=unsafe=invalidated=false;
         for(auto& slot:slots){slot.list.Reset();slot.alloc.Reset();}
         rtv.Reset();srv.Reset();fence.Reset();queue.Reset();device.Reset();
         key={};rtv_stride=0;next_fence=1;ring={};
@@ -152,7 +155,7 @@ struct Backend {
         if(!gui)return false;
         ImGui::SetCurrentContext(gui);
         auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
-        io.Fonts->AddFontDefault();
+        hud_load_fonts(regular,bold);
         win32=ImGui_ImplWin32_Init(window);
         if(!win32)return false;
         ImGui_ImplDX12_InitInfo info{};
@@ -181,37 +184,9 @@ struct State {
     std::uint64_t generation=0,frames=0,submissions=0;
 };
 State& state(){static State* value=new State;return *value;}
-ImU32 text_color(bool hdr,bool green=false) {
-    // M01 readability only, not a calibrated HDR UI. PQ conservative brightness.
-    if(hdr)return green?IM_COL32(122,149,111,255):IM_COL32(145,145,145,255);
-    return green?IM_COL32(179,227,136,255):IM_COL32(237,242,241,255);
-}
 void draw_hud(State& s,const Key& k) {
-    float scale=std::min(std::clamp(k.height/1080.f,.85f,2.5f),float(k.width)/470.f);
-    const float w=430*scale,h=(s.details?125:89)*scale,margin=18*scale;
-    const float x=s.settings.position==hotkeys::HudPosition::topRight?
-        std::max(margin,float(k.width)-w-margin):margin;
-    const float y=margin;
-    const bool hdr=k.color==DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
-    ImDrawList* dl=ImGui::GetForegroundDrawList();
-    const float font=16*scale;
-    dl->AddRectFilled(ImVec2(x,y),ImVec2(x+w,y+h),hdr?IM_COL32(20,20,20,255):IM_COL32(17,24,24,240),4*scale);
-    dl->AddRect(ImVec2(x,y),ImVec2(x+w,y+h),text_color(hdr,true),4*scale,0,1.5f*scale);
-    auto label=[&](float yy,ImU32 c,const char* msg){
-        dl->AddText(ImGui::GetFont(),font,ImVec2(x+12*scale,y+yy*scale),c,msg);
-    };
-    char line[180]{};
-    label(10,text_color(hdr,true),"METRO EXODUS  |  DX12 TEST M01");
-    snprintf(line,sizeof(line),"%u x %u  |  %s  |  Frame %llu",k.width,k.height,format_name(k.format),
-             static_cast<unsigned long long>(s.frames));
-    label(31,text_color(hdr),line);
-    auto help=hotkeys::label(s.settings.keys.hints)+" Details  |  "+hotkeys::label(s.settings.keys.hud)+" HUD";
-    label(53,text_color(hdr),help.c_str());
-    if(s.details) {
-        snprintf(line,sizeof(line),"Renderer-Start %llu  |  Puffer %u",static_cast<unsigned long long>(s.generation),k.buffers);
-        label(76,text_color(hdr,true),line);
-        label(98,text_color(hdr),"Moralpunkte folgen in M02");
-    }
+    hud_draw_m02(tracker_view(),s.settings,s.details,float(k.width),float(k.height),
+        k.color==DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020,s.backend.regular,s.backend.bold);
 }
 FrameResult draw(State& s,IDXGISwapChain* sc,UINT flags) {
     if((flags&DXGI_PRESENT_TEST)||(flags&DXGI_PRESENT_DO_NOT_WAIT)||s.transitions)return {};

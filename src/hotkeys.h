@@ -14,8 +14,8 @@ inline constexpr const char* position_name(HudPosition p){
 }
 inline constexpr char iniName[]="MetroExodusMoralTracker.ini";
 inline constexpr char defaultIni[]=
-    "; Metro Exodus Moral Tracker - M01\n"
-    "; F9: Testdetails, F10: HUD. Spiel nach Aenderungen neu starten.\n"
+    "; Metro Exodus Moral Tracker - M02\n"
+    "; F9: Begleiter, F10: HUD. Spiel nach Aenderungen neu starten.\n"
     "[Hotkeys]\n"
     "ToggleHints=F9\n"
     "ToggleHUD=F10\n"

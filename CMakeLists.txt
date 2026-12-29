@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MetroExodusMoralTrackerM01 VERSION 0.1.0 LANGUAGES C CXX)
+project(MetroExodusMoralTrackerM02 VERSION 0.2.0 LANGUAGES C CXX)
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Windows MSVC x64 required")
 endif()
@@ -9,7 +9,7 @@ include(FetchContent)
 FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git GIT_TAG v1.3.4 GIT_SHALLOW TRUE)
 FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.91.9b GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(minhook imgui)
-set(RENDER_SOURCES src/renderer_dx12.cpp src/hooks_dxgi.cpp src/diagnostics.cpp
+set(RENDER_SOURCES src/renderer_dx12.cpp src/hooks_dxgi.cpp src/diagnostics.cpp src/tracker_core.cpp src/tracker_win.cpp src/hud_m02.cpp src/hud_fonts.cpp
   ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
   ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
   ${imgui_SOURCE_DIR}/backends/imgui_impl_dx12.cpp
@@ -19,7 +19,7 @@ function(renderer_target tgt)
   target_compile_features(${tgt} PRIVATE cxx_std_17)
   target_compile_definitions(${tgt} PRIVATE NOMINMAX)
   target_compile_options(${tgt} PRIVATE /W4 /EHsc /utf-8)
-  target_link_libraries(${tgt} PRIVATE minhook d3d12 dxgi d3dcompiler user32 gdi32 dwmapi)
+  target_link_libraries(${tgt} PRIVATE minhook d3d12 dxgi d3dcompiler user32 gdi32 dwmapi bcrypt)
 endfunction()
 add_library(dinput8 SHARED src/proxy.cpp src/proxy.def src/hotkeys_win.cpp ${RENDER_SOURCES})
 renderer_target(dinput8)
@@ -27,6 +27,7 @@ add_custom_command(TARGET dinput8 POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/MetroExodusMoralTracker.ini" "$<TARGET_FILE_DIR:dinput8>/MetroExodusMoralTracker.ini"
   COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:dinput8>/licenses"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${imgui_SOURCE_DIR}/LICENSE.txt" "$<TARGET_FILE_DIR:dinput8>/licenses/ImGui-LICENSE.txt"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/licenses/Inter-OFL.txt" "$<TARGET_FILE_DIR:dinput8>/licenses/Inter-OFL.txt"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${minhook_SOURCE_DIR}/LICENSE.txt" "$<TARGET_FILE_DIR:dinput8>/licenses/MinHook-LICENSE.txt")
 include(CTest)
 foreach(test render_surface hotkeys frame_ring)
@@ -43,3 +44,9 @@ renderer_target(renderer_warp_tests)
 target_compile_definitions(renderer_warp_tests PRIVATE METRO_RENDERER_TEST)
 add_test(NAME renderer_warp_tests COMMAND renderer_warp_tests)
 set_tests_properties(renderer_warp_tests PROPERTIES TIMEOUT 90 SKIP_RETURN_CODE 77)
+
+add_executable(tracker_tests tests/tracker.cpp src/tracker_core.cpp)
+target_include_directories(tracker_tests PRIVATE src)
+target_compile_features(tracker_tests PRIVATE cxx_std_17)
+target_compile_options(tracker_tests PRIVATE /utf-8 /UNDEBUG)
+add_test(NAME tracker_tests COMMAND tracker_tests)

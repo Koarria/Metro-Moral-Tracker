@@ -1,0 +1,24 @@
+METRO EXODUS ENHANCED EDITION - MORAL TRACKER M02 (Testversion)
+
+Installation / Update M01:
+1. Spiel vollständig beenden.
+2. Bestehende dinput8.dll der M01 sichern.
+3. Neue dinput8.dll aus diesem Paket neben MetroExodus.exe kopieren.
+4. Vorhandene MetroExodusMoralTracker.ini behalten, sonst die beigefügte nutzen.
+5. Spiel starten. Kein Python, kein Zusatzprogramm und keine Internetverbindung nötig.
+
+F10: HUD ein-/ausblenden. F9: Begleiter-Details ein-/ausblenden.
+Tasten und Position weiterhin per INI konfigurierbar.
+Moralpunkte werden ausschließlich gelesen, Spielstände nicht bearbeitet.
+M02 zeigt Regionalpunkte, Ziel und Begleiter-Prognose; keine einzelnen Aufgaben.
+Wüste: Grenze 70 vorläufig; Wolga 1 und Taiga 16 aus Skriptanalyse.
+Die Begleiter-Prognose basiert auf Spielstand-Markern, negative Ausgänge
+sind noch nicht vollständig bestätigt. Zwei gute Ausgänge sind nötig.
+Unterstützt nur den bisher untersuchten Steam-EE-Build (SHA256 des Spiels
+4cd2d25479ff0b574e89bcb0351f73028bf3a232762423a5a24a5b206170f572).
+Beim Laden kann das HUD kurz "Warte auf Spielstand" anzeigen.
+Deinstallation: eigene dinput8.dll und INI entfernen. Andere Mods nicht überschreiben.
+
+Test: Wolga/Kaspische Wüste/Taiga über Kapitelauswahl laden. Kurz warten,
+Punktestand prüfen, F9/F10 testen. Vorhandener Finale-Spielstand genügt
+für Begleiter-Prognose. Kein vollständiger Durchlauf nötig.
