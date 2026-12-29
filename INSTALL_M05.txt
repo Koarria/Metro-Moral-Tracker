@@ -1,6 +1,6 @@
-METRO EXODUS ENHANCED EDITION - MORAL TRACKER M04 (Testversion)
+METRO EXODUS ENHANCED EDITION - MORAL TRACKER M05 (Testversion)
 
-Update von M03:
+Update von M04:
 1. Spiel vollständig beenden.
 2. Bestehende dinput8.dll sichern.
 3. Neue dinput8.dll neben MetroExodus.exe kopieren.
@@ -13,6 +13,8 @@ F9 bleibt für das Schnellladen im Spiel frei.
 Ältere INI-Einstellungen mit ToggleHints=F9 werden beim Lesen auf F11
 umgestellt; die Datei selbst wird nicht geändert. F9 wird von der Mod
 freigehalten. Alte PagePrevious/PageNext-Einträge werden ignoriert.
+
+Die Fortschrittsanzeige nennt nur Kapitel, keine Begleiternamen.
 
 Die beiden Hinweispanels werden gleichzeitig angezeigt:
 - Punkte & Empfehlungen: alle positiven Aufgaben und neutralen Tipps.
@@ -37,6 +39,6 @@ Nur die bereits geprüfte Steam Enhanced Edition EXE wird unterstützt
 (SHA256 4cd2d25479ff0b574e89bcb0351f73028bf3a232762423a5a24a5b206170f572).
 Punkte und Aufgaben werden ausschließlich gelesen; keine Spielstandänderungen.
 Wolga-Schwelle 1, Wüste ca. 70 (bei bestätigtem Live-Zähler 70), Taiga 16.
-Begleiter-Prognose abhängig von bekannten Markern; Negativfälle noch nicht
+Kapitel-Prognose abhängig von bekannten Markern; Negativfälle noch nicht
 vollständig live bestätigt. Beim Laden kann der Tracker kurz warten.
 Deinstallation: eigene DLL und INI entfernen. Andere Mods nicht überschreiben.

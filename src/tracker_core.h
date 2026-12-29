@@ -6,6 +6,8 @@
 #include <map>
 namespace tracker {
 using Addr=std::uint64_t;
+inline constexpr const char* outcome_heading="KAPITEL · MINDESTENS 2 NÖTIG";
+inline constexpr const char* outcome_chapters[]={"Wolga","Kaspische Wüste","Taiga"};
 struct Memory {
     virtual ~Memory()=default;
     virtual bool read(Addr,void*,std::size_t)=0;

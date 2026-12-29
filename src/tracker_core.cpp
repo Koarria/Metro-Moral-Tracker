@@ -174,10 +174,10 @@ View model(const Snapshot& s){
     bool good=s.markers[3]==Presence::present,bad=s.markers[4]==Presence::present,full=s.markers[5]==Presence::present;
     conflict|=(good&&bad)||(full&&bad)||((good||bad)&&pos!=10)||(bad&&v.positive>=2)||(good&&v.positive<2)||(full&&v.positive!=3);
     v.forecast_valid=s.achievements_valid&&!conflict&&v.score_ready;
-    if(!v.forecast_valid)v.forecast="Begleiter-Stand noch nicht auswertbar";
-    else if(good||full||v.positive>=2){v.forecast_good=true;v.forecast=good?"Gutes Ende erkannt":full?"Alle drei Erfolge erkannt":"Gutes Ende voraussichtlich gesichert";}
+    if(!v.forecast_valid)v.forecast="Kapitelstatus noch nicht auswertbar";
+    else if(good||full||v.positive>=2){v.forecast_good=true;v.forecast=good?"Gutes Ende erkannt":full?"Alle drei Kapitel erfolgreich":"Gutes Ende voraussichtlich gesichert";}
     else if(bad||v.positive+future<2){v.forecast_bad=true;v.forecast=bad?"Schlechtes Ende erkannt":"Gutes Ende möglicherweise gefährdet";}
-    else v.forecast="Noch "+std::to_string(2-v.positive)+" gute Begleiter-Ausgänge nötig";
+    else v.forecast=v.positive==1?"Noch 1 guter Kapitel-Ausgang nötig":"Noch 2 gute Kapitel-Ausgänge nötig";
     return v;
 }
 }

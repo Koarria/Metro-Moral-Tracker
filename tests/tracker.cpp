@@ -58,17 +58,19 @@ Fake fixture(){
     return m;
 }
 int main(){
+    assert(std::string(outcome_heading)=="KAPITEL · MINDESTENS 2 NÖTIG");
+    assert(std::string(outcome_chapters[0])=="Wolga"&&std::string(outcome_chapters[1])=="Kaspische Wüste"&&std::string(outcome_chapters[2])=="Taiga");
     auto m=fixture();Snapshot s,s2;
     assert(capture(m,B,s)&&capture(m,B,s2)&&s==s2);
     auto v=model(s);assert(v.state==State::ready&&v.chapter=="Die Wolga"&&v.score==-95&&v.earned==5&&v.lost==100&&v.threshold==1&&v.impossible);
-    assert(v.forecast_valid&&v.companions[0]==Companion::active);
+    assert(v.forecast_valid&&v.companions[0]==Companion::active&&v.forecast=="Noch 2 gute Kapitel-Ausgänge nötig");
     m.points({5});assert(capture(m,B,s2)&&!(s==s2));v=model(s2);assert(v.score==5&&!v.impossible);
     m.map("m3/08_desert");m.points({5,10});m.achievements({"d1"});assert(capture(m,B,s));v=model(s);assert(!v.score_ready&&!v.forecast_valid);
-    m.points({1,1,-1});assert(capture(m,B,s));v=model(s);assert(v.score_ready&&v.threshold==70&&v.estimated&&v.score==1&&v.positive==1);
+    m.points({1,1,-1});assert(capture(m,B,s));v=model(s);assert(v.score_ready&&v.threshold==70&&v.estimated&&v.score==1&&v.positive==1&&v.forecast=="Noch 1 guter Kapitel-Ausgang nötig");
     m.map("m3/12_valley");m.points({1,1});assert(capture(m,B,s)&&!model(s).score_ready);
-    m.points({5,5,10,-5});m.achievements({"d1","d2"});assert(capture(m,B,s));v=model(s);assert(v.score==15&&v.threshold==16&&v.forecast_good&&v.positive==2);
+    m.points({5,5,10,-5});m.achievements({"d1","d2"});assert(capture(m,B,s));v=model(s);assert(v.score==15&&v.threshold==16&&v.forecast_good&&v.positive==2&&v.forecast=="Gutes Ende voraussichtlich gesichert");
     m.map("m3/14_outro");m.achievements({"d1","d2","a3","all_good","full_band"});assert(capture(m,B,s));assert(model(s).forecast_good&&model(s).positive==3);
-    m.achievements({"d1","d2","all_bad"});assert(capture(m,B,s)&&!model(s).forecast_valid);
+    m.achievements({"d1","d2","all_bad"});assert(capture(m,B,s)&&!model(s).forecast_valid&&model(s).forecast=="Kapitelstatus noch nicht auswertbar");
     m.map("dlc/unknown");assert(capture(m,B,s)&&model(s).state==State::other_map);
     m=fixture();m.achievements({"d2"});assert(capture(m,B,s)&&!model(s).forecast_valid);
     m=fixture();m.put<std::uint8_t>(B+achievement_signatures[0].rva,0xcc);assert(capture(m,B,s)&&!model(s).forecast_valid&&model(s).score==-95);
@@ -77,5 +79,5 @@ int main(){
     m=fixture();m.put<std::uint8_t>(B+level_signatures[0].rva,0xcc);assert(!capture(m,B,s));
     m=fixture();m.put<std::uint8_t>(B+point_signatures[0].rva,0xcc);m.put<std::uint8_t>(B+point_signatures[1].rva,0xcc);assert(!capture(m,B,s));
     m=fixture();m.put<Addr>(B+0x1696ce0,0);assert(!capture(m,B,s));
-    std::cout<<"M02 memory layout, signed ledger, chapter transitions, companions, rollback and rejection checks passed.\n";
+    std::cout<<"M05 memory layout, signed ledger, spoiler-minimized chapter outcomes, rollback and rejection checks passed.\n";
 }

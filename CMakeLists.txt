@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MetroExodusMoralTrackerM04 VERSION 0.4.0 LANGUAGES C CXX)
+project(MetroExodusMoralTrackerM05 VERSION 0.5.0 LANGUAGES C CXX)
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Windows MSVC x64 required")
 endif()

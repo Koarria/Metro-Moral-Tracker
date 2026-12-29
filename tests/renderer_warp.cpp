@@ -18,7 +18,7 @@ static bool flush(ID3D12Device* d,ID3D12CommandQueue* q){
     CloseHandle(event);return success;
 }
 static HWND window(){
-    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Exodus M04 WARP test",WS_OVERLAPPEDWINDOW,
+    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Exodus M05 WARP test",WS_OVERLAPPEDWINDOW,
         20,20,800,600,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(w){ShowWindow(w,SW_SHOW);UpdateWindow(w);}
     return w;

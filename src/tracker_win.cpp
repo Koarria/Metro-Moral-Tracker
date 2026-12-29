@@ -51,9 +51,9 @@ DWORD WINAPI worker(void*){
     try{
         if(!supported_exe()){
             tracker::View v;v.state=tracker::State::incompatible;publish(v);
-            diagnostic("M04: Spielversion nicht unterstützt.");return 0;
+            diagnostic("M05: Spielversion nicht unterstützt.");return 0;
         }
-        diagnostic("M04: unterstützte Spielversion erkannt (nur lesender Zugriff).");
+        diagnostic("M05: unterstützte Spielversion erkannt (nur lesender Zugriff).");
         ProcessMemory mem;auto base=reinterpret_cast<tracker::Addr>(GetModuleHandleW(nullptr));
         std::optional<tracker::Snapshot> last,shown;
         tracker::TaskReader tasks;
@@ -99,7 +99,7 @@ DWORD WINAPI worker(void*){
             }
             Sleep(550);
         }
-    }catch(...){try{publish({});}catch(...){}diagnostic("M04: Moral-Leser beendet.");}
+    }catch(...){try{publish({});}catch(...){}diagnostic("M05: Moral-Leser beendet.");}
     return 0;
 }
 }

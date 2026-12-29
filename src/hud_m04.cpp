@@ -247,14 +247,13 @@ hud::LayoutReport hud_draw_m04(const tracker::View& v,const hotkeys::Settings& s
             d.text(20,153,17,bar,v.goal,true,w-40);
         }else d.right(w-20,72,16,c.muted,"Letzter Gebietsstand");
     }else d.text(20,77,19,c.muted,"Warte auf aktuellen Punktestand ...",true,w-40);
-    d.text(16,base,16,c.muted,"BEGLEITER · MINDESTENS 2 NÖTIG",true);
+    d.text(16,base,16,c.muted,tracker::outcome_heading,true);
     d.text(16,base+23,34,v.forecast_valid?(v.forecast_good?c.green:v.forecast_bad?c.amber:c.ink):c.muted,
         v.forecast_valid?std::to_string(v.positive)+" / 3":"- / 3",true);
     d.text(16,base+64,18,v.forecast_good?c.green:v.forecast_bad?c.amber:c.muted,v.forecast,false,w-32);
-    const char* names[]={"Duke · Wolga","Damir · Kaspische Wüste","Aljoscha · Taiga"};
     for(unsigned i=0;i<3;++i){
         auto state=v.forecast_valid?v.companions[i]:tracker::Companion::unknown;
-        d.text(16,companions_y+25*float(i),17,c.ink,names[i]);
+        d.text(16,companions_y+25*float(i),17,c.ink,tracker::outcome_chapters[i]);
         d.right(w-16,companions_y+25*float(i),17,state==tracker::Companion::positive?c.green:state==tracker::Companion::missing?c.amber:c.muted,status(state),true);
     }
     d.text(16,companions_y+87,16,c.muted,footer,false,w-32);

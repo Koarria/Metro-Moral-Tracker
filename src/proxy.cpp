@@ -29,7 +29,7 @@ void initialize_overlay(){
              reinterpret_cast<LPCWSTR>(&initialize_overlay),&pinned))return;
     const auto settings=load_settings(self);
     diagnostic_init(self);
-    diagnostic("Metro Exodus DX12 M04 gestartet.");
+    diagnostic("Metro Exodus DX12 M05 gestartet.");
     renderer_configure(settings);
     tracker_start();
     if(start_dxgi_hooks()){

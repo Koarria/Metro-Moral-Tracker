@@ -163,5 +163,5 @@ int main(){
     hints.update("m3/06_bridge",42,true);assert(hints.visible);
     hints.update("m3/12_valley",42,true);assert(!hints.visible);
     hints.toggle();hints.update("",0,false);assert(!hints.visible&&!hints.available);
-    std::cout<<"M04 catalog, registered graph validation, task/debit matching, rollback, attribution and spoiler visibility passed.\n";
+    std::cout<<"M05 catalog, registered graph validation, task/debit matching, rollback, attribution and spoiler visibility passed.\n";
 }
