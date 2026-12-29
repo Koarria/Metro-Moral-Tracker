@@ -1,4 +1,6 @@
-# Metro Moral Tracker – Ingame-Mod 1.1.3
+# Metro Moral Tracker – Ingame-Mod 1.1.4 (M01 Test)
+
+**M01-Testkandidat:** getrennte Initialisierung und DXGI-Erkennung wie bei Exodus, mit unverändertem DX11-HUD und allen bisherigen FSR-Erkennungspfaden. Erst nach praktischem Spieltest freigeben.
 
 **Neu in 1.1.3:** sechs im Spiel bestätigte Facility-Hinweise, einschließlich der Gesprächsreihenfolge und des ersten +2-Lagerbonus am Ausgang des Kühlraums. Nur eigene Tracker-DLL ersetzen, bestehende INI behalten.
 
@@ -9,7 +11,7 @@ Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Red
 ## Installation
 
 1. Spiel beenden.
-2. `Metro_Moral_Tracker_Ingame_DE.zip` aus dem [Ingame-Release v1.1.3](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.3) herunterladen und entpacken.
+2. `Metro_Moral_Tracker_Ingame_DE.zip` aus dem M01-GitHub-Actions-Artefakt (DE) herunterladen und entpacken.
 3. `dinput8.dll` und `MetroMoralTracker.ini` neben `metro.exe` in den Spielordner kopieren. Eine zuvor installierte, eigene Tracker-DLL kann ersetzt werden (vorher sichern). **Eine fremde dinput8.dll nicht überschreiben**: andere Mods, die denselben DLL-Namen verwenden, sind nicht auf Kompatibilität geprüft.
 4. Nur eine Sprachvariante installieren. Beide ZIPs verwenden dieselben Dateinamen. Für einen Sprachwechsel bei geschlossenem Spiel nur die eigene Tracker-DLL ersetzen. Eine bereits konfigurierte INI behalten. Fehlt sie, wird sie beim Spielstart nach Möglichkeit mit Standardwerten angelegt.
 5. Metro starten und einen Spielstand laden.
@@ -52,7 +54,7 @@ Position=TopLeft
 
 Unterstützt: der geprüfte Steam-x64-Build von Metro: Last Light Redux, Hauptkampagne, DirectX 11, SHA-256 der `metro.exe`:
 `8b16746b2786ea3de533c8aec6fddb96de72633ef0b4234f6eb0eed1509adb31`.
-Andere Builds (einschließlich GOG), DLCs und DX12-Darstellung sind nicht verifiziert; das HUD benötigt DX11. Die Speicherlesung wird bei einem unbekannten EXE-Hash nicht freigegeben.
+Andere Builds (einschließlich GOG), DLCs und DX12-Darstellung sind nicht verifiziert; das HUD benötigt DX11. Bei einem unbekannten EXE-Namen oder -Hash bleiben HUD-Hooks und Speicherlesung inaktiv; DirectInput wird trotzdem weitergeleitet.
 
 Die Schwelle 110 und die 202 positiven Katalogpunkte sind auf den verifizierten Build bezogen. Die Prognose ist eine optimistische Obergrenze, **keine Garantie**: bereits verpasste Möglichkeiten im laufenden Kapitel können enthalten sein, nicht alle Katalogauslöser sind einzeln bestätigt, zukünftige Minusereignisse können die Prognose senken. Hinweise auf spätere Kapitel werden nicht aufgedeckt. Bei inkonsistenten oder unbekannten Daten wird keine falsche Prognose angezeigt.
 
@@ -63,7 +65,7 @@ Quellen und Zuordnungsgrenzen: [QUELLEN_UND_QA.md](QUELLEN_UND_QA.md) (Achtung S
 ## Lokaler Build
 
 Windows MSVC x64 (VS Community 2026, C++-Desktopentwicklung), CMake, Git und Internet zum Abruf der gepinnten Bibliotheken erforderlich.
-Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt sieben Testprogramme aus, einschließlich echter DX11-WARP-Renderpuffer und Tests für Swap-Chain-Wechsel/erneute Initialisierung. GitHub Actions testet beide HUD-Sprachvarianten separat, baut alle Varianten und erstellt das gemeinsame Release samt SHA-256-Prüfsummen.
+Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt zehn Testprogramme aus, einschließlich echter DX11-WARP-Renderpuffer und Tests für Swap-Chain-Wechsel/erneute Initialisierung. Der M01-Testworkflow auf GitHub Actions baut und testet nur beide HUD-Sprachvarianten und erzeugt ZIP-Artefakte samt SHA-256-Prüfsummen. Er veröffentlicht kein Release.
 
 Die M08-Entwicklungsversion wurde im Spiel einschließlich Moralpunktabgleich, Checkpoint-Neuladen, Kapitelwechsel, beiden Hotkeys, linker/rechter Ausrichtung und FOV-Mod bestätigt. Die Release-Bereinigung entfernt nur die Diagnose-Logging-Pfade; native Windows-Builds werden durch CI gebaut, der praktische Test der finalen DLL ist davon getrennt.
 

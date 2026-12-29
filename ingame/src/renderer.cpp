@@ -1,30 +1,20 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <d3d11.h>
-#include <d3d12.h>
 #include <dxgi1_2.h>
 #include <wrl/client.h>
-#include <MinHook.h>
 #include <imgui.h>
 #include <imgui_impl_dx11.h>
 #include <imgui_impl_win32.h>
 #include <mutex>
 #include <algorithm>
-#include <iterator>
 #include "tracker.h"
 #include "hud.h"
 #include "hotkeys.h"
 #include "render_surface.h"
+#include "renderer.h"
 using Microsoft::WRL::ComPtr;
-using PresentFn=HRESULT(STDMETHODCALLTYPE*)(IDXGISwapChain*,UINT,UINT);
-using Present1Fn=HRESULT(STDMETHODCALLTYPE*)(IDXGISwapChain1*,UINT,UINT,const DXGI_PRESENT_PARAMETERS*);
-// Separate legacy DX11, flip-model DX11 and DX12 probe implementations.
-static PresentFn orig[3]{};
-static Present1Fn orig1[3]{};
-static void* targets[3]{};
-static void* targets1[3]{};
 static std::mutex uiMutex;
-static thread_local bool inside=false;
 static render_surface::Selection selection;
 static render_surface::Retry retry;
 static ComPtr<ID3D11Device> device;
@@ -83,12 +73,12 @@ static bool ensure_gui(ID3D11Device* d,HWND w) {
     return true;
 }
 
-struct Frame {
-    std::uint64_t ticket=0;
-    bool drawn=false;
-};
+void renderer_configure(const hotkeys::Settings& config) {
+    std::lock_guard<std::mutex> guard(uiMutex);
+    settings=config;
+}
 
-static Frame draw(IDXGISwapChain* sc,UINT flags,std::uint64_t now) {
+RendererFrame renderer_draw(IDXGISwapChain* sc,UINT flags,std::uint64_t now) {
     if(flags & DXGI_PRESENT_TEST) return {};
     std::lock_guard<std::mutex> guard(uiMutex);
     DXGI_SWAP_CHAIN_DESC desc{};
@@ -177,89 +167,16 @@ static Frame draw(IDXGISwapChain* sc,UINT flags,std::uint64_t now) {
     }
 }
 
-static void report(Frame frame,HRESULT hr) {
+void renderer_report(RendererFrame frame,HRESULT hr) {
     if(!frame.ticket || hr==S_OK) return;
     std::lock_guard<std::mutex> guard(uiMutex);
     selection.report(frame.ticket,false);
 }
 
-struct PresentGuard {
-    PresentGuard(){ inside=true; }
-    ~PresentGuard(){ inside=false; }
-};
-template<int I> static HRESULT STDMETHODCALLTYPE hook(IDXGISwapChain* s,UINT a,UINT b) {
-    if(inside) return orig[I](s,a,b);
-    PresentGuard guard;
-    Frame frame{};
-    try { frame=draw(s,b,GetTickCount64()); } catch(...) {}
-    const auto hr=orig[I](s,a,b);
-    report(frame,hr);
-    return hr;
-}
-template<int I> static HRESULT STDMETHODCALLTYPE hook1(IDXGISwapChain1* s,UINT a,UINT b,const DXGI_PRESENT_PARAMETERS* p) {
-    if(inside) return orig1[I](s,a,b,p);
-    PresentGuard guard;
-    Frame frame{};
-    try { frame=draw(s,b,GetTickCount64()); } catch(...) {}
-    const auto hr=orig1[I](s,a,b,p);
-    report(frame,hr);
-    return hr;
-}
-static void install(IDXGISwapChain* s,int i) {
-    static const void* hooks[]={reinterpret_cast<void*>(&hook<0>),
-        reinterpret_cast<void*>(&hook<1>),reinterpret_cast<void*>(&hook<2>)};
-    static const void* hooks1[]={reinterpret_cast<void*>(&hook1<0>),
-        reinterpret_cast<void*>(&hook1<1>),reinterpret_cast<void*>(&hook1<2>)};
-    auto vt=*reinterpret_cast<void***>(s); void* t=vt[8];
-    if(std::find(std::begin(targets),std::end(targets),t)==std::end(targets)) {
-        auto status=MH_CreateHook(t,const_cast<void*>(hooks[i]),reinterpret_cast<void**>(&orig[i]));
-        if(status==MH_OK) {
-            if(MH_EnableHook(t)==MH_OK) targets[i]=t;
-            else { MH_RemoveHook(t); orig[i]=nullptr; }
-        }
-    }
-    ComPtr<IDXGISwapChain1> s1;
-    if(SUCCEEDED(s->QueryInterface(IID_PPV_ARGS(&s1)))) {
-        auto t1=(*reinterpret_cast<void***>(s1.Get()))[22];
-        if(std::find(std::begin(targets1),std::end(targets1),t1)==std::end(targets1)) {
-            auto status=MH_CreateHook(t1,const_cast<void*>(hooks1[i]),reinterpret_cast<void**>(&orig1[i]));
-            if(status==MH_OK) {
-                if(MH_EnableHook(t1)==MH_OK) targets1[i]=t1;
-                else { MH_RemoveHook(t1); orig1[i]=nullptr; }
-            }
-        }
-    }
-}
-void start_renderer_probe(const hotkeys::Settings& config) {
-    settings=config;
-    if(MH_Initialize()!=MH_OK) return;
-    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Moral Tracker probe",WS_POPUP,0,0,64,64,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
-    if(!w) return;
-    DXGI_SWAP_CHAIN_DESC sd{}; sd.BufferCount=2; sd.BufferDesc.Width=64; sd.BufferDesc.Height=64; sd.BufferDesc.Format=DXGI_FORMAT_R8G8B8A8_UNORM; sd.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT; sd.OutputWindow=w; sd.SampleDesc.Count=1; sd.Windowed=TRUE; sd.SwapEffect=DXGI_SWAP_EFFECT_DISCARD;
-    ComPtr<IDXGISwapChain> sc; ComPtr<ID3D11Device> d;
-    auto hr=D3D11CreateDeviceAndSwapChain(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,0,nullptr,0,D3D11_SDK_VERSION,&sd,&sc,&d,nullptr,nullptr);
-    if(SUCCEEDED(hr)) install(sc.Get(),0);
-    sc.Reset();
-    ComPtr<ID3D12Device> d12; ComPtr<ID3D12CommandQueue> q; ComPtr<IDXGIFactory2> f; ComPtr<IDXGISwapChain1> s1;
-    D3D12_COMMAND_QUEUE_DESC qd{}; qd.Type=D3D12_COMMAND_LIST_TYPE_DIRECT;
-    DXGI_SWAP_CHAIN_DESC1 sd1{}; sd1.Width=64; sd1.Height=64; sd1.Format=DXGI_FORMAT_R8G8B8A8_UNORM; sd1.SampleDesc.Count=1; sd1.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT; sd1.BufferCount=2; sd1.SwapEffect=DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    // Probe the DX11 flip path too: its Present entry point need not be
-    // identical to the legacy (discard) path used by the intro.
-    ComPtr<IDXGIDevice> dxgiDevice;
-    ComPtr<IDXGIAdapter> adapter;
-    if(d && SUCCEEDED(d.As(&dxgiDevice)) &&
-       SUCCEEDED(dxgiDevice->GetAdapter(&adapter)) &&
-       SUCCEEDED(adapter->GetParent(IID_PPV_ARGS(&f))) &&
-       SUCCEEDED(f->CreateSwapChainForHwnd(d.Get(),w,&sd1,nullptr,nullptr,&s1))) install(s1.Get(),1);
-    s1.Reset(); f.Reset(); adapter.Reset(); dxgiDevice.Reset(); d.Reset();
-    if(SUCCEEDED(D3D12CreateDevice(nullptr,D3D_FEATURE_LEVEL_11_0,IID_PPV_ARGS(&d12))) && SUCCEEDED(d12->CreateCommandQueue(&qd,IID_PPV_ARGS(&q))) && SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&f))) && SUCCEEDED(f->CreateSwapChainForHwnd(q.Get(),w,&sd1,nullptr,nullptr,&s1))) install(s1.Get(),2);
-    s1.Reset(); q.Reset(); d12.Reset(); f.Reset(); DestroyWindow(w);
-}
-
 #ifdef METRO_RENDERER_TEST
 // Compiled only into the isolated Windows test executable, never the DLL.
 bool renderer_test_draw(IDXGISwapChain* sc,UINT flags,std::uint64_t now) {
-    return draw(sc,flags,now).drawn;
+    return renderer_draw(sc,flags,now).drawn;
 }
 void renderer_test_visible(bool value) { visible=value; }
 void renderer_test_reset() {

@@ -1,7 +1,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <d3d11.h>
-#include <dxgi.h>
+#include <dxgi1_2.h>
+#include "renderer.h"
 #include <wrl/client.h>
 #include <imgui.h>
 #include <cassert>
@@ -75,6 +76,17 @@ struct Device {
         sd.BufferCount=1;sd.OutputWindow=hwnd;sd.Windowed=TRUE;sd.SwapEffect=DXGI_SWAP_EFFECT_DISCARD;
         ComPtr<IDXGISwapChain> sc;
         check(factory->CreateSwapChain(d.Get(),&sd,&sc),"CreateSwapChain WARP");
+        return sc;
+    }
+    ComPtr<IDXGISwapChain1> flip_chain(HWND hwnd,unsigned w,unsigned h) {
+        ComPtr<IDXGIFactory2> f;
+        check(factory.As(&f),"Query IDXGIFactory2");
+        DXGI_SWAP_CHAIN_DESC1 sd{};
+        sd.Width=w;sd.Height=h;sd.Format=DXGI_FORMAT_R8G8B8A8_UNORM;
+        sd.SampleDesc.Count=1;sd.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;
+        sd.BufferCount=2;sd.SwapEffect=DXGI_SWAP_EFFECT_FLIP_DISCARD;
+        ComPtr<IDXGISwapChain1> sc;
+        check(f->CreateSwapChainForHwnd(d.Get(),hwnd,&sd,nullptr,nullptr,&sc),"Create flip chain WARP");
         return sc;
     }
     void verify_frame(IDXGISwapChain* sc,std::uint64_t tick,bool shouldDraw,UINT flags=0) {
@@ -153,6 +165,33 @@ int main() {
         d2.verify_frame(second.Get(),1500,true);
         assert(initCount==4);
         renderer_test_reset();
+        // A real later-created factory/chain must be discovered without using
+        // the three temporary graphics probes. The production hook callbacks,
+        // not renderer_test_draw, must invoke the overlay.
+        assert(start_dxgi_hooks());
+        Window w3; Device d3;
+        ComPtr<IDXGIFactory1> liveFactory;
+        check(CreateDXGIFactory1(IID_PPV_ARGS(&liveFactory)),"Create live factory");
+        auto later=d3.chain(w3.h,1280,720);
+        expectedW=1280;expectedH=720;
+        auto before=drawCount;
+        check(later->Present(0,0),"Hooked legacy Present");
+        assert(drawCount==before+1);
+        renderer_test_reset();
+        later.Reset();d3.ctx->Flush();
+        auto flip=d3.flip_chain(w3.h,1920,1080);
+        expectedW=1920;expectedH=1080;
+        DXGI_PRESENT_PARAMETERS params{};
+        before=drawCount;
+        check(flip->Present1(0,0,&params),"Hooked flip Present1");
+        assert(drawCount==before+1);
+        check(flip->ResizeBuffers(0,2560,1440,DXGI_FORMAT_UNKNOWN,0),"Flip resize 1440p");
+        expectedW=2560;expectedH=1440;
+        before=drawCount;
+        check(flip->Present(0,0),"Hooked flip Present after resize");
+        assert(drawCount==before+1);
+        renderer_test_reset();
+        std::cout<<"Live factory + legacy Present + flip Present1/Present + resize verified\n";
         std::cout<<"DX11 WARP frames: intro->1440p menu, resize, same-size replacement, new device/window, hidden HUD, retry; pixel and render-target restoration verified\n";
         return 0;
     } catch(const std::exception& e) {

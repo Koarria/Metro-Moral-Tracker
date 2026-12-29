@@ -1,6 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <bcrypt.h>
+#include "game_identity.h"
 #include <array>
 #include <algorithm>
 #include <cstring>
@@ -19,16 +19,6 @@ static bool ptr(uintptr_t p){return p>=0x10000 && p<0x0000800000000000ULL;}
 static bool read(uintptr_t p,void* out,size_t n){ SIZE_T got=0; return ptr(p)&&n&&ptr(p+n-1)&&ReadProcessMemory(GetCurrentProcess(),reinterpret_cast<void*>(p),out,n,&got)&&got==n; }
 template<class T> static bool get(uintptr_t p,T& v){return read(p,&v,sizeof(v));}
 static uintptr_t pointer(uintptr_t p){uintptr_t v=0; return get(p,v)?v:0;}
-static bool hash_ok(){
- wchar_t path[32768]; DWORD n=GetModuleFileNameW(nullptr,path,32768); if(!n||n>=32768)return false;
- HANDLE f=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr); if(f==INVALID_HANDLE_VALUE)return false;
- BCRYPT_ALG_HANDLE alg=nullptr; BCRYPT_HASH_HANDLE hash=nullptr; DWORD size=0,got=0; std::vector<unsigned char> obj; std::array<unsigned char,32> digest{}; bool ok=false;
- if(BCryptOpenAlgorithmProvider(&alg,BCRYPT_SHA256_ALGORITHM,nullptr,0)>=0 && BCryptGetProperty(alg,BCRYPT_OBJECT_LENGTH,reinterpret_cast<PUCHAR>(&size),sizeof(size),&got,0)>=0){
- obj.resize(size); if(BCryptCreateHash(alg,&hash,obj.data(),size,nullptr,0,0)>=0){
- std::vector<unsigned char> buf(65536); bool good=true; for(;;){DWORD bytes=0;if(!ReadFile(f,buf.data(),static_cast<DWORD>(buf.size()),&bytes,nullptr)){good=false;break;}if(!bytes)break;if(BCryptHashData(hash,buf.data(),bytes,0)<0){good=false;break;}}
- if(good&&BCryptFinishHash(hash,digest.data(),32,0)>=0){std::string hex;const char* digits="0123456789abcdef";for(auto b:digest){hex+=digits[b>>4];hex+=digits[b&15];}ok=hex=="8b16746b2786ea3de533c8aec6fddb96de72633ef0b4234f6eb0eed1509adb31";}}}
- if(hash)BCryptDestroyHash(hash);if(alg)BCryptCloseAlgorithmProvider(alg,0);CloseHandle(f);return ok;
-}
 static uintptr_t accessor(uintptr_t pc,uintptr_t rcx,uintptr_t lo,uintptr_t hi){
  uintptr_t rax=0;std::set<uintptr_t> seen;
  for(int i=0;i<16;++i){if(pc<lo||pc>=hi||!seen.insert(pc).second)return 0; unsigned char b[16]{};size_t n=std::min<size_t>(16,hi-pc);if(!read(pc,b,n))return 0;
@@ -59,7 +49,7 @@ static bool sample(uintptr_t base,Sample& s){
  return path==s.path&&pointer(base+0xFBD820)==s.root&&pointer(s.root+0x130)==s.level&&pointer(s.root+0x38)==mgr&&pointer(mgr)==vt&&pointer(vt+0x6e0)==getter&&accessor(getter,mgr,base+textRva,base+textRva+textSize)==s.player;
 }
 void tracker_run(){try{
- TrackerView v;if(!hash_ok()){v.status="Unsupported EXE or hash read failed";publish(v);return;}auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));bool gate=false;std::optional<Sample> pending,last;
+ TrackerView v;if(!game_identity::current_process_supported()){v.status="Unsupported EXE or hash read failed";publish(v);return;}auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));bool gate=false;std::optional<Sample> pending,last;
  for(;;){if(!gate)for(auto& sig:signatures){std::vector<unsigned char> b(sig.second.size());if(read(base+sig.first,b.data(),b.size())&&b==sig.second){gate=true;break;}}
  Sample s;if(!gate||!sample(base,s)){pending.reset();last.reset();v=TrackerView{};v.status=gate?"Waiting for stable campaign data":"Waiting for level code";publish(v);}
  else if(!pending||!(*pending==s)){pending=s;if(!last||last->path!=s.path||last->player!=s.player||last->root!=s.root||last->level!=s.level){last.reset();v=TrackerView{};v.status="Confirming campaign data";publish(v);}}

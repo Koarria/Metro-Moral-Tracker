@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MetroMoralTrackerIngame VERSION 1.1.3 LANGUAGES C CXX)
+project(MetroMoralTrackerIngame VERSION 1.1.4 LANGUAGES C CXX)
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Windows MSVC x64 required")
 endif()
@@ -9,7 +9,7 @@ include(FetchContent)
 FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git GIT_TAG v1.3.4 GIT_SHALLOW TRUE)
 FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.91.9b GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(minhook imgui)
-add_library(dinput8 SHARED src/proxy.cpp src/proxy.def src/renderer.cpp src/tracker.cpp src/hud.cpp src/hud_fonts.cpp src/hotkeys_win.cpp
+add_library(dinput8 SHARED src/proxy.cpp src/proxy.def src/renderer.cpp src/hooks_dxgi.cpp src/game_identity_win.cpp src/tracker.cpp src/hud.cpp src/hud_fonts.cpp src/hotkeys_win.cpp
   ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
   ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
   ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp)
@@ -54,7 +54,7 @@ target_compile_options(render_surface_tests PRIVATE /utf-8 /UNDEBUG)
 add_test(NAME render_surface_tests COMMAND render_surface_tests)
 # Exercise the exact production draw/reinitialization path with real DX11 WARP
 # back buffers and Dear ImGui, on a CPU software device (no installed game).
-add_executable(renderer_dx11_tests tests/renderer_dx11.cpp src/renderer.cpp
+add_executable(renderer_dx11_tests tests/renderer_dx11.cpp src/renderer.cpp src/hooks_dxgi.cpp
   ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
   ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
   ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp)
@@ -65,6 +65,28 @@ target_compile_options(renderer_dx11_tests PRIVATE /utf-8 /UNDEBUG /EHsc)
 target_link_libraries(renderer_dx11_tests PRIVATE minhook d3d11 d3d12 dxgi user32)
 add_test(NAME renderer_dx11_tests COMMAND renderer_dx11_tests)
 set_tests_properties(renderer_dx11_tests PROPERTIES TIMEOUT 90)
+
+# Test rejection of unknown host executables, including the correct file name
+# with the wrong SHA-256, using the exact production validation function.
+foreach(target game_identity_tests game_identity_wrong_hash_tests)
+  add_executable(${target} tests/game_identity.cpp src/game_identity_win.cpp)
+  target_include_directories(${target} PRIVATE src)
+  target_compile_features(${target} PRIVATE cxx_std_17)
+  target_compile_options(${target} PRIVATE /utf-8 /UNDEBUG /EHsc)
+  target_link_libraries(${target} PRIVATE bcrypt)
+  add_test(NAME ${target} COMMAND ${target})
+endforeach()
+set_target_properties(game_identity_wrong_hash_tests PROPERTIES
+  OUTPUT_NAME metro RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/wrong-hash")
+target_compile_definitions(game_identity_wrong_hash_tests PRIVATE EXPECT_METRO_NAME=1)
+
+# Load the actual packaged proxy in an unrelated executable. It must forward
+# correctly and remain unloadable (no pinned module or background worker).
+add_executable(proxy_forwarding_tests tests/proxy_forwarding.cpp)
+target_compile_features(proxy_forwarding_tests PRIVATE cxx_std_17)
+target_compile_options(proxy_forwarding_tests PRIVATE /utf-8 /UNDEBUG)
+add_dependencies(proxy_forwarding_tests dinput8)
+add_test(NAME proxy_forwarding_tests COMMAND proxy_forwarding_tests "$<TARGET_FILE:dinput8>")
 
 # Put the template next to the DLL for easy installation.
 add_custom_command(TARGET dinput8 POST_BUILD

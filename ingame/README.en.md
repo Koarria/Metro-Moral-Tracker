@@ -1,4 +1,6 @@
-# Metro Moral Tracker - In-game HUD 1.1.3 (English)
+# Metro Moral Tracker – In-game HUD 1.1.4 (M01 test)
+
+**M01 test candidate:** Separate startup and DXGI discovery as in the Exodus mod; retain the DX11 HUD and all three existing FSR discovery paths. Real-game validation is required before publication.
 
 **New in 1.1.3:** six Facility hints confirmed in gameplay, including conversation order and the first +2 storage bonus at the cold storage exit. Replace only your tracker DLL and retain your existing INI.
 
@@ -9,7 +11,7 @@ A standalone English in-game HUD for the main campaign of **Metro: Last Light Re
 ## Installation
 
 1. Close the game.
-2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the [in-game release v1.1.3](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.3).
+2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the M01 GitHub Actions artifact (EN).
 3. Copy `dinput8.dll` and `MetroMoralTracker.ini` into the game directory, next to `metro.exe`. Do not overwrite another mod's dinput8.dll. Back up your previous tracker DLL before replacing it.
 4. Keep your existing personalized tracker INI if you have one. A missing INI will be created with default settings when possible.
 5. Launch Metro and load a main campaign save.
@@ -55,7 +57,7 @@ Position=TopLeft
 
 Supported game: verified Steam x64 build of Metro: Last Light Redux, main campaign, DirectX 11. Supported `metro.exe` SHA-256:
 `8b16746b2786ea3de533c8aec6fddb96de72633ef0b4234f6eb0eed1509adb31`.
-Other builds (including GOG), DLCs and DX12 rendering are unverified. Moral data are not read if the executable hash is unknown.
+Other builds (including GOG), DLCs and DX12 rendering are unverified. On an unknown executable name or hash, HUD hooks and memory reads remain inactive; DirectInput still forwards normally.
 
 The 110-point threshold and 202 positive catalog points refer to the verified build. The forecast is an optimistic upper bound, **not a guarantee**: already missed opportunities in the current chapter may still be included, not every trigger has been individually confirmed, and future negative events can lower the final score. Provisional associations are explicitly marked. The tracker does not reveal objectives in future chapters. Unknown or inconsistent data do not produce a fabricated forecast.
 
@@ -65,6 +67,6 @@ Source and QA: https://github.com/Koarria/Metro-Moral-Tracker/tree/main/ingame (
 
 ## Build from source
 
-On Windows x64, install MSVC C++ desktop development tools, CMake and Git. From the `ingame` directory run `Build.bat EN` (Visual Studio 2026), which builds and tests the English DLL in `build-en\Release\`. The two language variants are tested separately in GitHub Actions and published together with the external EXEs.
+On Windows x64, install MSVC C++ desktop development tools, CMake and Git. From the `ingame` directory run `Build.bat EN` (Visual Studio 2026), which builds and tests the English DLL in `build-en\Release\`. The M01 GitHub Actions workflow builds and tests both HUD languages separately and creates ZIP artifacts with SHA-256 checksums; it does not publish a release or rebuild the external EXEs.
 
 Third-party component licenses: Inter (SIL OFL 1.1), Dear ImGui v1.91.9b (MIT), MinHook v1.3.4 (BSD with third-party notices). Their license texts are included in the archive. This is an unofficial fan-made mod and is not affiliated with the game developer or publisher.
