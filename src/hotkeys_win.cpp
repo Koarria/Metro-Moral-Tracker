@@ -33,7 +33,7 @@ hotkeys::Settings load_settings(HMODULE module){
             CloseHandle(f);
             if(ok&&got<sizeof(data)){
                 const auto parsed=parse_ini(std::string_view(data,got));
-                settings={parsed.keys,parsed.position};
+                settings={parsed.keys,parsed.position,parsed.scale};
             }
         }
     }catch(...){settings={};}

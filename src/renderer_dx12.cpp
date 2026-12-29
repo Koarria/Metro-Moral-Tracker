@@ -3,7 +3,8 @@
 #include "diagnostics.h"
 #include "render_surface.h"
 #include "frame_ring.h"
-#include "hud_m02.h"
+#include "hud_m03.h"
+#include "tasks.h"
 #include "tracker_win.h"
 #include <wrl/client.h>
 #include <imgui.h>
@@ -179,13 +180,17 @@ struct State {
     render_surface::Retry retry;
     Backend backend;
     hotkeys::Settings settings{};
-    bool visible=true,details=false,hud_down=false,hints_down=false;
+    bool visible=true,hud_down=false,hints_down=false,prev_down=false,next_down=false;
+    hud::Hints hints;
     unsigned transitions=0;
     std::uint64_t generation=0,frames=0,submissions=0;
+#ifdef METRO_RENDERER_TEST
+    bool layout_fits=true;
+#endif
 };
 State& state(){static State* value=new State;return *value;}
-void draw_hud(State& s,const Key& k) {
-    hud_draw_m02(tracker_view(),s.settings,s.details,float(k.width),float(k.height),
+void draw_hud(State& s,const Key& k,const tracker::View& view) {
+    hud_draw_m03(view,s.settings,s.hints,float(k.width),float(k.height),
         k.color==DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020,s.backend.regular,s.backend.bold);
 }
 FrameResult draw(State& s,IDXGISwapChain* sc,UINT flags) {
@@ -233,7 +238,12 @@ FrameResult draw(State& s,IDXGISwapChain* sc,UINT flags) {
     const bool h=(GetAsyncKeyState(s.settings.keys.hud)&0x8000)!=0;
     const bool d=(GetAsyncKeyState(s.settings.keys.hints)&0x8000)!=0;
     if(hotkeys::pressed(s.hud_down,h,focused))s.visible=!s.visible;
-    if(hotkeys::pressed(s.hints_down,d,focused))s.details=!s.details;
+    auto view=tracker_view();
+    const auto count=tracker::tasks_for(view.level).size();
+    s.hints.update(view.level,view.player,view.state==tracker::State::ready&&view.score_ready&&count>0);
+    if(hotkeys::pressed(s.hints_down,d,focused))s.hints.toggle();
+    if(hotkeys::pressed(s.prev_down,(GetAsyncKeyState(s.settings.keys.previous)&0x8000)!=0,focused))s.hints.turn(-1,hud::pages(count));
+    if(hotkeys::pressed(s.next_down,(GetAsyncKeyState(s.settings.keys.next)&0x8000)!=0,focused))s.hints.turn(1,hud::pages(count));
     if(!s.visible)return {s.selection.mark_ready(candidate,GetTickCount64()),false};
     if(b.unsafe||!b.ring.ready(b.fence->GetCompletedValue()))return {s.selection.mark_ready(candidate,GetTickCount64()),false};
     const auto slot_index=b.ring.slot();
@@ -246,8 +256,16 @@ FrameResult draw(State& s,IDXGISwapChain* sc,UINT flags) {
     auto& io=ImGui::GetIO();
     io.DisplaySize=ImVec2(float(k.width),float(k.height));io.DisplayFramebufferScale=ImVec2(1,1);
     ImGui::NewFrame();
-    ++s.frames;draw_hud(s,k);
+    ++s.frames;draw_hud(s,k,view);
     ImGui::Render();
+#ifdef METRO_RENDERER_TEST
+    s.layout_fits=true;
+    const auto* draw_data=ImGui::GetDrawData();
+    for(int i=0;i<draw_data->CmdListsCount;++i)
+        for(const auto& vertex:draw_data->CmdLists[i]->VtxBuffer)
+            if(vertex.pos.x<0||vertex.pos.y<0||vertex.pos.x>float(k.width)||vertex.pos.y>float(k.height))
+                s.layout_fits=false;
+#endif
     // Descriptor slot follows submission order (not DXGI buffer index); it
     // must not be overwritten while this frame is in flight.
     auto handle=b.rtv->GetCPUDescriptorHandleForHeapStart();
@@ -354,8 +372,13 @@ void renderer_color_space(IDXGISwapChain3* chain,DXGI_COLOR_SPACE_TYPE color) no
 }
 
 #ifdef METRO_RENDERER_TEST
+void renderer_test_hints(bool visible,int page){
+    auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);
+    auto v=tracker_view();s.hints.update(v.level,v.player,v.score_ready);
+    s.hints.visible=visible;s.hints.page=page;
+}
 RendererTestStats renderer_test_stats(){
     auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);
-    return {s.generation,s.submissions,s.backend.key.width,s.backend.key.height};
+    return {s.generation,s.submissions,s.backend.key.width,s.backend.key.height,s.layout_fits};
 }
 #endif

@@ -1,0 +1,34 @@
+METRO EXODUS ENHANCED EDITION - MORAL TRACKER M03 (Testversion)
+
+Update von M02:
+1. Spiel vollständig beenden.
+2. Bestehende dinput8.dll sichern.
+3. Neue dinput8.dll neben MetroExodus.exe kopieren.
+4. Vorhandene MetroExodusMoralTracker.ini behalten.
+   Für neue Optionen die beigefügte INI verwenden oder Optionen ergänzen.
+5. Spiel starten. Kein Python, kein Zusatzprogramm, kein Internet nötig.
+
+F9: Hinweise zum aktuellen Moralgebiet ein-/ausblenden.
+F10: gesamtes HUD ein-/ausblenden.
+Bild↑ / Bild↓: Seiten der Moralaufgaben.
+Hinweise beginnen ausgeblendet und werden bei Kapitel-/Spielerwechsel verborgen.
+
+Grün = erledigt; Gelb = vermutlich erledigt / unklar;
+Rot mit Abzug = erkannter bzw. vermuteter Punkteverlust.
+Punktezahlen allein verraten nicht, welche Aufgabe ausgelöst wurde.
+Nicht geladene Skripte oder uneindeutige Zustände können Markierungen
+verschwinden lassen. Die Summe der Punkte bleibt davon unabhängig.
+Stern *: Details der Aufgabe noch nicht vollständig bestätigt.
+
+INI [Hotkeys]: ToggleHints, ToggleHUD, PagePrevious, PageNext.
+INI [HUD]: Position=TopLeft oder TopRight; ScalePercent=100 (80 bis 150).
+M03 hat größere Schrift und höheren Kontrast für 1080p. Andere Auflösungen
+werden weiterhin automatisch skaliert; große Panels passen sich dem Platz an.
+
+Nur die bereits geprüfte Steam Enhanced Edition EXE wird unterstützt
+(SHA256 4cd2d25479ff0b574e89bcb0351f73028bf3a232762423a5a24a5b206170f572).
+Punkte und Aufgaben werden ausschließlich gelesen; keine Spielstandänderungen.
+Wolga-Schwelle 1, Wüste ca. 70 (bei bestätigtem Live-Zähler 70), Taiga 16.
+Begleiter-Prognose abhängig von bekannten Markern; Negativfälle noch nicht
+vollständig live bestätigt. Beim Laden kann der Tracker kurz warten.
+Deinstallation: eigene DLL und INI entfernen. Andere Mods nicht überschreiben.

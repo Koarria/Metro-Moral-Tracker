@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MetroExodusMoralTrackerM02 VERSION 0.2.0 LANGUAGES C CXX)
+project(MetroExodusMoralTrackerM03 VERSION 0.3.0 LANGUAGES C CXX)
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Windows MSVC x64 required")
 endif()
@@ -9,7 +9,7 @@ include(FetchContent)
 FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git GIT_TAG v1.3.4 GIT_SHALLOW TRUE)
 FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.91.9b GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(minhook imgui)
-set(RENDER_SOURCES src/renderer_dx12.cpp src/hooks_dxgi.cpp src/diagnostics.cpp src/tracker_core.cpp src/tracker_win.cpp src/hud_m02.cpp src/hud_fonts.cpp
+set(RENDER_SOURCES src/renderer_dx12.cpp src/hooks_dxgi.cpp src/diagnostics.cpp src/tracker_core.cpp src/tracker_win.cpp src/hud_m03.cpp src/task_graph.cpp src/tasks.cpp src/hud_fonts.cpp
   ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
   ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
   ${imgui_SOURCE_DIR}/backends/imgui_impl_dx12.cpp
@@ -50,3 +50,9 @@ target_include_directories(tracker_tests PRIVATE src)
 target_compile_features(tracker_tests PRIVATE cxx_std_17)
 target_compile_options(tracker_tests PRIVATE /utf-8 /UNDEBUG)
 add_test(NAME tracker_tests COMMAND tracker_tests)
+
+add_executable(tasks_tests tests/tasks.cpp src/tracker_core.cpp src/task_graph.cpp src/tasks.cpp)
+target_include_directories(tasks_tests PRIVATE src tests)
+target_compile_features(tasks_tests PRIVATE cxx_std_17)
+target_compile_options(tasks_tests PRIVATE /utf-8 /UNDEBUG)
+add_test(NAME tasks_tests COMMAND tasks_tests)

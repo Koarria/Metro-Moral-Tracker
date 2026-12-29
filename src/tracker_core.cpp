@@ -109,6 +109,7 @@ void achievements(Memory& m,Addr b,Snapshot& s){
 constexpr const char* keys[]={"m3/01_dead_moscow","m3/05_winter","m3/06_bridge","m3/06_spring","m3/07_yamantau","m3/08_desert","m3/08_summer","m3/12_valley","m3/12_autumn","m3/13_deadcity","m3/14_outro"};
 constexpr const char* names[]={"Moskau","Winter","Die Wolga","Frühling","Yamantau","Die Kaspische Wüste","Sommer","Die Taiga","Herbst","Die tote Stadt","Finale"};
 }
+std::optional<std::string> task_string(Memory& m,Addr b,std::uint32_t h){return string_at(m,b,h);}
 bool verify(Memory& m,Addr b,const Signature& sig){
     auto digit=[](char c){return c<='9'?c-'0':c-'a'+10;};
     std::uint8_t bytes[64]{};auto n=std::strlen(sig.hex)/2;
@@ -142,7 +143,7 @@ View model(const Snapshot& s){
     for(char& c:key)c=c=='\\'?'/':char(std::tolower(static_cast<unsigned char>(c)));
     int pos=-1;for(int i=0;i<11;++i)if(key==keys[i])pos=i;
     if(pos<0){v.state=State::other_map;return v;}
-    v.state=State::ready;v.chapter=names[pos];
+    v.state=State::ready;v.chapter=names[pos];v.level=key;v.player=s.player;
     v.threshold=pos==2?1:pos==5?70:pos==7?16:0;
     v.estimated=pos==5;v.score_ready=true;
     if(!s.records.empty()&&v.threshold){

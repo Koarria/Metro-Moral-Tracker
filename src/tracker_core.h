@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <array>
+#include <map>
 namespace tracker {
 using Addr=std::uint64_t;
 struct Memory {
@@ -28,9 +29,28 @@ struct Snapshot {
     bool achievements_valid=false;
     bool operator==(const Snapshot& r) const;
 };
+enum class Mark {none,done,likely,deduction,likely_deduction,failed,unclear};
+struct Task {
+    const char* key; const char* label; const char* note;
+    std::vector<int> points; bool approximate;
+};
+struct TaskStatus {
+    Mark mark=Mark::none;
+    std::vector<int> points;
+    int count=1;
+    bool lower_bound=false;
+    bool operator==(const TaskStatus& o)const{return mark==o.mark&&points==o.points&&count==o.count&&lower_bound==o.lower_bound;}
+};
+struct TaskResult {
+    bool valid=false,counter_verified=false;
+    std::map<std::string,TaskStatus> marks;
+    int unattributed_loss=0;
+};
 struct View {
     State state=State::waiting;
-    std::string chapter,goal,forecast;
+    std::string chapter,goal,forecast,level;
+    Addr player=0;
+    TaskResult tasks;
     int score=0,earned=0,lost=0,threshold=0,positive=0;
     bool score_ready=false,estimated=false,impossible=false,forecast_valid=false,forecast_good=false,forecast_bad=false;
     std::array<Companion,3> companions{};

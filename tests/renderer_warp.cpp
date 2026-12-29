@@ -17,7 +17,7 @@ static bool flush(ID3D12Device* d,ID3D12CommandQueue* q){
     CloseHandle(event);return success;
 }
 static HWND window(){
-    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Exodus M02 WARP test",WS_OVERLAPPEDWINDOW,
+    HWND w=CreateWindowExW(0,L"STATIC",L"Metro Exodus M03 WARP test",WS_OVERLAPPEDWINDOW,
         20,20,800,600,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(w){ShowWindow(w,SW_SHOW);UpdateWindow(w);}
     return w;
@@ -42,7 +42,7 @@ static bool present_and_check(IDXGISwapChain1* sc,ID3D12Device* d,ID3D12CommandQ
         if(FAILED(sc->Present(0,0))||!flush(d,q))return false;
     }
     const auto stats=renderer_test_stats();
-    if(stats.submissions<=previous||stats.width!=w||stats.height!=h){
+    if(stats.submissions<=previous||stats.width!=w||stats.height!=h||!stats.layout_fits){
         std::fprintf(stderr,"HUD did not submit / wrong buffer dimensions: %llu, %ux%u\n",stats.submissions,stats.width,stats.height);
         return false;
     }
@@ -67,21 +67,27 @@ int main(){
     auto sc=chain(f.Get(),q.Get(),w,640,480);
     if(!sc||!present_and_check(sc.Get(),d.Get(),q.Get(),640,480,0))return 2;
     const auto old=renderer_test_stats();
-    tracker::Snapshot sample;sample.level="m3/12_valley";sample.records={{10,0},{10,0},{-5,0}};
+    tracker::Snapshot sample;sample.level="m3/12_valley";sample.player=0x100000;sample.records={{10,0},{10,0},{-5,0}};
     sample.achievements_valid=true;sample.markers.fill(tracker::Presence::absent);
     sample.markers[0]=sample.markers[1]=tracker::Presence::present;
-    tracker_test_view(tracker::model(sample));
-    if(FAILED(sc->ResizeBuffers(3,800,600,DXGI_FORMAT_R8G8B8A8_UNORM,0))||
-       !present_and_check(sc.Get(),d.Get(),q.Get(),800,600,old.submissions))return 3;
+    auto view=tracker::model(sample);
+    view.tasks.valid=true;view.tasks.marks["wolf"]={tracker::Mark::done,{10},1,false};
+    view.tasks.marks["camp_1"]={tracker::Mark::likely,{10},1,false};
+    view.tasks.marks["wolf_harm"]={tracker::Mark::deduction,{-5},1,false};
+    tracker_test_view(view);
+    renderer_test_hints(true,0);
+    if(FAILED(sc->ResizeBuffers(3,1920,1080,DXGI_FORMAT_R8G8B8A8_UNORM,0))||
+       !present_and_check(sc.Get(),d.Get(),q.Get(),1920,1080,old.submissions))return 3;
     auto changed=renderer_test_stats();
+    renderer_test_hints(true,2);
     if(changed.generation<=old.generation)return 4;
     sc.Reset();DestroyWindow(w);
     HWND w2=window();if(!w2)return 5;
     // Another real swapchain and queue; not the original dummy queue.
     ComPtr<ID3D12CommandQueue> q2;
     if(FAILED(d->CreateCommandQueue(&qd,IID_PPV_ARGS(&q2))))return 6;
-    auto sc2=chain(f.Get(),q2.Get(),w2,720,540);
-    if(!sc2||!present_and_check(sc2.Get(),d.Get(),q2.Get(),720,540,changed.submissions))return 7;
+    auto sc2=chain(f.Get(),q2.Get(),w2,2560,1440);
+    if(!sc2||!present_and_check(sc2.Get(),d.Get(),q2.Get(),2560,1440,changed.submissions))return 7;
     const auto newest=renderer_test_stats();
     if(newest.generation<=changed.generation)return 8;
     sc2.Reset();DestroyWindow(w2);

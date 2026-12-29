@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include "tracker_win.h"
+#include "tasks.h"
 #include "diagnostics.h"
 #include <mutex>
 #include <optional>
@@ -50,11 +51,12 @@ DWORD WINAPI worker(void*){
     try{
         if(!supported_exe()){
             tracker::View v;v.state=tracker::State::incompatible;publish(v);
-            diagnostic("M02: Spielversion nicht unterstützt.");return 0;
+            diagnostic("M03: Spielversion nicht unterstützt.");return 0;
         }
-        diagnostic("M02: unterstützte Spielversion erkannt (nur lesender Zugriff).");
+        diagnostic("M03: unterstützte Spielversion erkannt (nur lesender Zugriff).");
         ProcessMemory mem;auto base=reinterpret_cast<tracker::Addr>(GetModuleHandleW(nullptr));
-        std::optional<tracker::Snapshot> last;
+        std::optional<tracker::Snapshot> last,shown;
+        tracker::TaskReader tasks;
         std::string level;tracker::Addr player=0;ULONGLONG since=0;
         for(;;){
             tracker::Snapshot stable;bool ready=false;
@@ -67,17 +69,37 @@ DWORD WINAPI worker(void*){
                 }else last.reset();
                 Sleep(150);
             }
-            if(!ready){publish({});level.clear();player=0;}
+            if(!ready){publish({});level.clear();player=0;shown.reset();tasks.reset();}
             else{
                 if(level!=stable.level||player!=stable.player){
-                    level=stable.level;player=stable.player;since=GetTickCount64();
+                    level=stable.level;player=stable.player;since=GetTickCount64();shown.reset();tasks.reset();
                 }
-                if(GetTickCount64()-since>=2500)publish(tracker::model(stable));
-                else publish({});
+                if(GetTickCount64()-since>=2500){
+                    auto view=tracker::model(stable);
+                    if(view.score_ready&&!tracker::tasks_for(view.level).empty()){
+                        // Publish the point ledger immediately when it changes. The
+                        // optional graph read cannot suppress the verified signed total.
+                        if(!shown||!(*shown==stable))publish(view);
+                        try{
+                            auto marks=tasks.update(mem,base,stable,GetTickCount64());
+                            // A reload during graph inspection invalidates attribution.
+                            tracker::Snapshot after;
+                            if(tracker::capture(mem,base,after)&&after==stable){
+                                view.tasks=std::move(marks);
+                                if(view.tasks.counter_verified&&view.estimated){
+                                    view.estimated=false;
+                                    if(view.score>=view.threshold)view.goal="Ziel aktuell erreicht · "+std::to_string(view.score-view.threshold)+" Reserve";
+                                }
+                            }else {tasks.reset();publish({});shown.reset();Sleep(150);continue;}
+                        }catch(...){tasks.reset();}
+                    }else tasks.reset();
+                    shown=stable;
+                    publish(std::move(view));
+                }else publish({});
             }
             Sleep(550);
         }
-    }catch(...){try{publish({});}catch(...){}diagnostic("M02: Moral-Leser beendet.");}
+    }catch(...){try{publish({});}catch(...){}diagnostic("M03: Moral-Leser beendet.");}
     return 0;
 }
 }

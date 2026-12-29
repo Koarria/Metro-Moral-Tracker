@@ -6,22 +6,25 @@
 
 // Windows virtual-key codes, independent of Windows headers for portable tests.
 namespace hotkeys {
-struct Keys { int hints=0x78, hud=0x79; }; // F9 / F10
+struct Keys { int hints=0x78, hud=0x79, previous=0x21, next=0x22; }; // F9 / F10
 enum class HudPosition { topLeft, topRight };
-struct Settings { Keys keys; HudPosition position=HudPosition::topLeft; };
+struct Settings { Keys keys; HudPosition position=HudPosition::topLeft; int scale=100; };
 inline constexpr const char* position_name(HudPosition p){
     return p==HudPosition::topRight?"TopRight":"TopLeft";
 }
 inline constexpr char iniName[]="MetroExodusMoralTracker.ini";
 inline constexpr char defaultIni[]=
-    "; Metro Exodus Moral Tracker - M02\n"
-    "; F9: Begleiter, F10: HUD. Spiel nach Aenderungen neu starten.\n"
+    "; Metro Exodus Moral Tracker - M03\n"
+    "; F9: Hinweise, F10: HUD, PageUp/PageDown: Seiten. Spiel nach Aenderungen neu starten.\n"
     "[Hotkeys]\n"
     "ToggleHints=F9\n"
     "ToggleHUD=F10\n"
+    "PagePrevious=PageUp\n"
+    "PageNext=PageDown\n"
     "\n"
     "[HUD]\n"
     "Position=TopLeft\n"
+    "ScalePercent=100\n"
     "\n"
     "[Development]\n"
     "; Kleine lokale Testdatei, keine Spielstand-/Moral- oder Speicherdaten.\n"
@@ -140,6 +143,10 @@ inline ParseResult parse_ini(std::string_view bytes){
                 result.foundPosition=true;
                 result.invalidPosition=value!="TOPLEFT"&&value!="TOPRIGHT";
                 result.position=value=="TOPRIGHT"?HudPosition::topRight:HudPosition::topLeft;
+            }else if(name=="SCALEPERCENT"){
+                auto value=trim(line.substr(eq+1));int n=0;bool valid=!value.empty()&&value.size()<=3;
+                for(char c:value){if(c<'0'||c>'9'){valid=false;break;}n=n*10+c-'0';}
+                result.scale=valid&&n>=80&&n<=150?n:100;
             }
             continue;
         }
@@ -148,10 +155,20 @@ inline ParseResult parse_ini(std::string_view bytes){
             result.invalidHints=key==0;result.keys.hints=key?key:Keys{}.hints;
         }else if(name=="TOGGLEHUD"){
             result.invalidHud=key==0;result.keys.hud=key?key:Keys{}.hud;
-        }
+        }else if(name=="PAGEPREVIOUS")result.keys.previous=key?key:Keys{}.previous;
+        else if(name=="PAGENEXT")result.keys.next=key?key:Keys{}.next;
     }
     // Never let one key toggle both views, including after an invalid value.
     if(result.keys.hints==result.keys.hud){result.conflict=true;result.keys={};}
+    // Retain legacy F9/F10 assignments, even if they used page keys.
+    auto& k=result.keys;
+    auto free_key=[&](int chosen,int other){
+        for(int p:{chosen,0x21,0x22,0x76,0x77,0x74,0x75})
+            if(p!=k.hints&&p!=k.hud&&p!=other)return p;
+        return 0x23;
+    };
+    k.previous=free_key(k.previous,k.next);
+    k.next=free_key(k.next,k.previous);
     return result;
 }
 inline bool pressed(bool& held,bool down,bool foreground){

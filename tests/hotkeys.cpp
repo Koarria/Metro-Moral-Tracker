@@ -82,6 +82,10 @@ int main(int argc,char** argv){
     assert(std::string(position_name(Position::topRight))=="TopRight");
     assert(std::string(position_name(Position::topLeft))=="TopLeft");
 
+    auto custom=parse_ini("[Hotkeys]\nToggleHints=PageUp\nPageNext=F8\n[HUD]\nScalePercent=120");
+    assert(custom.scale==120&&custom.keys.hints==0x21&&custom.keys.previous!=custom.keys.hints&&custom.keys.next==0x77);
+    assert(parse_ini("[HUD]\nScalePercent=500").scale==100);
+    assert(parse_ini("[HUD]\nScalePercent=95").scale==95);
     // Same foreground, rising-edge and hold behavior as existing loader.
     bool hintsHeld=false,hudHeld=false,hints=false,hud=true;
     if(pressed(hintsHeld,true,true))hints=!hints;
