@@ -7,10 +7,11 @@
     "H": "HubPages - How to Get the Good Ending in Metro: Last Light: https://discover.hubpages.com/games-hobbies/How-To-Get-The-Good-Ending-In-Metro-Last-Light",
     "O": "Own save-state measurements (confirm event IDs and values, not every trigger moment)",
     "ID": "Internal name from the chapter catalog; no unambiguous external description found",
-    "R": "Own static analysis of Revolution level scripts and dialogue references for the supported Steam build; no individual gameplay test."
+    "R": "Own static analysis of Revolution level scripts and dialogue references for the supported Steam build; no individual gameplay test.",
+    "F": "Facility: task-to-action mappings observed in live gameplay by the project user on 2026-12-29."
   },
   "chapter_notes": {
-    "l03_2": "The four numbered conversations have not been tested individually in the game. Plausible mapping according to the guide: the initial assault, the weapon locker, the mechanics upstairs, and the guards discussing Pavel's execution. Tracking is exact for each internal ID, but the mapping to the conversation is provisional. The three +2 sector bonuses are separate events.",
+    "l03_2": "All four conversation IDs, collecting the locker weapon and the first +2 sector bonus were confirmed in-game. The other sector boundaries and officer events have not yet been individually tested.",
     "l06_2": "The six conversation hints follow the level route. Mappings are based on level script and guide comparison, not individual gameplay tests. The exact secret trigger condition remains unresolved.",
     "l18": "The two peaceful-passage bonuses in the swamp and forest are distinct in the internal catalog. The exact boundary has not been confirmed in an individual test.",
     "l09": "Both beggars use the same event ID. The tracker counts 0/2, 1/2 or 2/2; it cannot tell which of the two has already received a donation.",
@@ -144,41 +145,45 @@
       "hint": "Do not kill the surrendering man by the bed."
     },
     {
-      "comment": "karma_l03_2_talk_1",
-      "confidence": "approx",
+      "comment": "karma_l03_2_talk_2",
+      "confidence": "guide",
       "sources": [
         "A",
         "B",
-        "O"
+        "F"
       ],
-      "hint": "Conversation trigger 1: probably the scene where a soldier is mistreated by his comrades. Watch until the end."
-    },
-    {
-      "comment": "karma_l03_2_talk_2",
-      "confidence": "approx",
-      "sources": [
-        "A",
-        "B"
-      ],
-      "hint": "Conversation trigger 2: probably the discussion about the modified weapon hidden in a locker."
-    },
-    {
-      "comment": "karma_l03_2_loot_no_kill",
-      "confidence": "approx",
-      "sources": [
-        "A",
-        "B"
-      ],
-      "hint": "After the conversation, follow the soldier to the locker, wait until he opens it, knock him out rather than kill him if necessary, and take the modified pistol."
+      "hint": "At the beginning, watch the soldier being mistreated by his comrades. Stay until the scene ends."
     },
     {
       "comment": "karma_l03_2_talk_3",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
-        "B"
+        "B",
+        "F"
       ],
-      "hint": "Conversation trigger 3: probably the mechanics' discussion about the lighting on the upper catwalk."
+      "hint": "Listen to the entire conversation about the modified weapon hidden in a locker."
+    },
+    {
+      "comment": "karma_l03_2_loot_no_kill",
+      "confidence": "guide",
+      "sources": [
+        "A",
+        "B",
+        "F"
+      ],
+      "hint": "After the conversation, follow the soldier to the locker, wait until he opens it and take the modified pistol without killing him. Knock him out if necessary."
+    },
+    {
+      "comment": "karma_l03_2_talk_1",
+      "confidence": "guide",
+      "sources": [
+        "A",
+        "B",
+        "O",
+        "F"
+      ],
+      "hint": "Listen to the electricians or mechanics on the upper catwalk discussing the lighting."
     },
     {
       "comment": "karma_l03_2_victim_spare",
@@ -200,12 +205,13 @@
     },
     {
       "comment": "karma_l03_2_farm_no_kill",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
-        "B"
+        "B",
+        "F"
       ],
-      "hint": "Cross the first warehouse/plant-growing section without killing anyone. The exact sector boundary is uncertain."
+      "hint": "Cross the first storage section without killing anyone. The +2 bonus was observed when exiting through the hole in the wall of the cold storage room, where the mistreated soldier hides."
     },
     {
       "comment": "karma_l03_2_vents_sewers",
@@ -218,13 +224,14 @@
     },
     {
       "comment": "karma_l03_2_talk_4",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
         "B",
-        "O"
+        "O",
+        "F"
       ],
-      "hint": "Conversation trigger 4: probably the guards playing cards or in the turbine area discussing Pavel's execution. Listen to the conversation."
+      "hint": "Listen to the guards playing cards or in the turbine area discussing Pavel's execution."
     },
     {
       "comment": "karma_l03_2_balcony_no_kill",

@@ -72,3 +72,5 @@ The hashes should match (case-insensitive). `BUILD_INFO.txt` identifies the sour
 ## Future releases (maintainer)
 
 Update `VERSION` and `CHANGELOG.md` together with the code; push to `main`. GitHub Actions builds and tests every pushed revision and creates a new release/tag only if that version does not already exist. Existing releases are never replaced. Pull requests are tested but do not publish. If a release build fails, fix the cause and rerun before publishing. Build artifacts are retained for 30 days; published release assets are separate.
+
+For a native-only hotfix, increment only `ingame/VERSION` (and the corresponding CMake version and in-game changelog); keep the root `VERSION` unchanged. The push then runs only the two native Windows builds and publishes `ingame-vX.Y.Z` with both ZIPs, not the EXEs. The latest full-release link continues to point to the combined release. A manual workflow dispatch can select full or ingame mode.

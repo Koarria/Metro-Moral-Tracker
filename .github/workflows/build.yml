@@ -6,6 +6,14 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_mode:
+        description: Build all variants or only native in-game HUDs
+        type: choice
+        options:
+          - full
+          - ingame
+        default: full
 
 permissions:
   contents: read
@@ -15,7 +23,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Choose release mode from version changes
+        id: mode
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          REQUESTED_MODE: ${{ inputs.release_mode }}
+        run: |
+          set -euo pipefail
+          mode=full
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REQUESTED_MODE" == ingame ]]; then
+            mode=ingame
+          elif [[ "$GITHUB_EVENT_NAME" == push && -n "$BEFORE" ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            old_full="$(git show "$BEFORE:VERSION" 2>/dev/null || true)"
+            old_ingame="$(git show "$BEFORE:ingame/VERSION" 2>/dev/null || true)"
+            if [[ -n "$old_full" && -n "$old_ingame" && "$old_full" == "$(cat VERSION)" && "$old_ingame" != "$(cat ingame/VERSION)" ]]; then
+              mode=ingame
+            fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Release mode: $mode"
+
   build:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -67,6 +108,7 @@ jobs:
           retention-days: 30
 
   build-ingame:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
@@ -118,8 +160,8 @@ jobs:
           retention-days: 30
 
   publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [build, build-ingame]
+    if: needs.plan.outputs.mode == 'full' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [plan, build, build-ingame]
     runs-on: windows-2025
     timeout-minutes: 10
     permissions:
@@ -180,3 +222,55 @@ jobs:
           if ($existing) { throw "Tag already exists without a release; inspect manually." }
           gh release create $tag release/Metro_Moral_Tracker.exe release/Metro_Moral_Tracker_Browser_Overlay.exe release/Metro_Moral_Tracker_Ingame_DE.zip release/Metro_Moral_Tracker_Ingame_EN.zip release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Metro Moral Tracker $tag" --notes-file CHANGELOG.md
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
+
+
+  publish-ingame:
+    if: needs.plan.outputs.mode == 'ingame' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [plan, build-ingame]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Metro-Moral-Tracker-Ingame-DE-Windows-x64
+          path: native/DE
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Metro-Moral-Tracker-Ingame-EN-Windows-x64
+          path: native/EN
+      - name: Publish only the two native HUDs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content ingame/VERSION -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid ingame/VERSION" }
+          $tag = "ingame-v$version"
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          foreach ($language in @("DE", "EN")) {
+            $zip = "Metro_Moral_Tracker_Ingame_$language.zip"
+            $nativeLines = @(Get-Content "native/$language/SHA256-INGAME-$language.txt")
+            if ($nativeLines.Count -ne 1 -or $nativeLines[0] -notmatch ('^[a-f0-9]{64}  ' + [regex]::Escape($zip) + '$')) { throw "Invalid native checksum ($language)" }
+            $nativeHash = (Get-FileHash "native/$language/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($nativeHash -cne ($nativeLines[0] -split '\s+')[0]) { throw "Native checksum mismatch ($language)" }
+            Copy-Item "native/$language/$zip" release/
+            $nativeLines | Add-Content -Encoding ascii release/SHA256SUMS.txt
+            Get-Content "native/$language/BUILD_INFO_INGAME_$language.txt" | Add-Content -Encoding utf8 release/BUILD_INFO.txt
+          }
+          if ((Get-Content release/SHA256SUMS.txt).Count -ne 2) { throw "Expected two native downloads" }
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release already exists; not overwriting it."
+            exit 0
+          }
+          $existing = git ls-remote --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) { throw "Cannot inspect remote tag" }
+          if ($existing) { throw "Tag already exists without a release; inspect manually." }
+          # Keep the latest full release as the default destination for EXE downloads.
+          gh release create $tag release/Metro_Moral_Tracker_Ingame_DE.zip release/Metro_Moral_Tracker_Ingame_EN.zip release/SHA256SUMS.txt release/BUILD_INFO.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --latest=false --title "Metro Moral Tracker Ingame v$version" --notes-file ingame/CHANGELOG.md
+          if ($LASTEXITCODE -ne 0) { throw "In-game release publication failed" }

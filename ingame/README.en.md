@@ -1,4 +1,6 @@
-# Metro Moral Tracker - In-game HUD 1.1.2 (English)
+# Metro Moral Tracker - In-game HUD 1.1.3 (English)
+
+**New in 1.1.3:** six Facility hints confirmed in gameplay, including conversation order and the first +2 storage bonus at the cold storage exit. Replace only your tracker DLL and retain your existing INI.
 
 **New in 1.1.2:** revised Revolution hints in route order; points and HUD behavior are unchanged. Two conversation mappings and the secret trigger remain provisional.
 
@@ -7,7 +9,7 @@ A standalone English in-game HUD for the main campaign of **Metro: Last Light Re
 ## Installation
 
 1. Close the game.
-2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the [GitHub release](https://github.com/Koarria/Metro-Moral-Tracker/releases/latest).
+2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the [in-game release v1.1.3](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.3).
 3. Copy `dinput8.dll` and `MetroMoralTracker.ini` into the game directory, next to `metro.exe`. Do not overwrite another mod's dinput8.dll. Back up your previous tracker DLL before replacing it.
 4. Keep your existing personalized tracker INI if you have one. A missing INI will be created with default settings when possible.
 5. Launch Metro and load a main campaign save.

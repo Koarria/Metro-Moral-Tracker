@@ -7,10 +7,11 @@
     "H": "HubPages – How to Get the Good Ending in Metro: Last Light: https://discover.hubpages.com/games-hobbies/How-To-Get-The-Good-Ending-In-Metro-Last-Light",
     "O": "Eigene Spielstand-Messungen (belegen Ereignis-IDs und Werte, nicht jeden Auslösezeitpunkt)",
     "ID": "Interne Bezeichnung aus dem Kapitelkatalog; keine eindeutige externe Beschreibung gefunden",
-    "R": "Eigene statische Analyse der Revolution-Levelskripte und Dialogreferenzen des unterstützten Steam-Builds; kein Einzelspieltest."
+    "R": "Eigene statische Analyse der Revolution-Levelskripte und Dialogreferenzen des unterstützten Steam-Builds; kein Einzelspieltest.",
+    "F": "Facility: vom Projektanwender im laufenden Spiel am 29.12.2026 beobachtete Zuordnung der erledigten Aufgaben zu den Handlungen."
   },
   "chapter_notes": {
-    "l03_2": "Die vier nummerierten Gespräche sind nicht einzeln im Spiel geprüft. Plausible Zuordnung laut Guide: Übergriff zu Beginn, Waffenspind, Mechaniker oben, Wachen bei Pawels Hinrichtung. Die Buchung pro interner ID ist exakt; die Zuordnung zum Gesprächstext ist vorläufig. Die drei +2-Sektorboni sind getrennte Ereignisse.",
+    "l03_2": "Alle vier Gesprächs-IDs, das Aufnehmen der Spindwaffe und der erste +2-Sektorbonus wurden im Spiel bestätigt. Die weiteren Sektorgrenzen und die Offiziersereignisse sind noch nicht einzeln geprüft.",
     "l06_2": "Die sechs Gesprächshinweise folgen der Spielroute. Die Zuordnung beruht auf Levelskript- und Guide-Abgleich, nicht auf einem Einzelspieltest. Beim Geheimnis ist die genaue Auslösebedingung noch offen.",
     "l18": "Die zwei Ruhe-Boni im Sumpf/Wald sind im internen Katalog getrennt; die genaue Abgrenzung ist nicht im Einzeltest bestätigt.",
     "l09": "Beide Bettler verwenden dieselbe Ereignis-ID; der Tracker zählt 0/2, 1/2 oder 2/2. Er kann nicht sicher sagen, welcher von beiden bereits eine Spende erhalten hat.",
@@ -144,41 +145,45 @@
       "hint": "Den kapitulierenden Mann am Bett nicht töten."
     },
     {
-      "comment": "karma_l03_2_talk_1",
-      "confidence": "approx",
+      "comment": "karma_l03_2_talk_2",
+      "confidence": "guide",
       "sources": [
         "A",
         "B",
-        "O"
+        "F"
       ],
-      "hint": "Gesprächstrigger 1: wahrscheinlich die Szene, in der ein Soldat von Kameraden misshandelt wird. Bis zum Ende beobachten."
-    },
-    {
-      "comment": "karma_l03_2_talk_2",
-      "confidence": "approx",
-      "sources": [
-        "A",
-        "B"
-      ],
-      "hint": "Gesprächstrigger 2: vermutlich die Unterhaltung über die versteckte modifizierte Waffe im Spind."
-    },
-    {
-      "comment": "karma_l03_2_loot_no_kill",
-      "confidence": "approx",
-      "sources": [
-        "A",
-        "B"
-      ],
-      "hint": "Nach dem Gespräch dem Soldaten zum Spind folgen, das Öffnen abwarten, ihn nötigenfalls betäuben statt töten und die modifizierte Pistole nehmen."
+      "hint": "Zu Beginn beobachten, wie der Soldat von seinen Kameraden misshandelt wird. Die Szene bis zum Ende abwarten."
     },
     {
       "comment": "karma_l03_2_talk_3",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
-        "B"
+        "B",
+        "F"
       ],
-      "hint": "Gesprächstrigger 3: vermutlich die Unterhaltung der Mechaniker oben am Laufsteg über die Beleuchtung."
+      "hint": "Das Gespräch über die versteckte modifizierte Waffe im Spind vollständig anhören."
+    },
+    {
+      "comment": "karma_l03_2_loot_no_kill",
+      "confidence": "guide",
+      "sources": [
+        "A",
+        "B",
+        "F"
+      ],
+      "hint": "Nach dem Gespräch dem Soldaten zum Spind folgen, das Öffnen abwarten und die modifizierte Pistole nehmen, ohne ihn zu töten. Falls nötig betäuben."
+    },
+    {
+      "comment": "karma_l03_2_talk_1",
+      "confidence": "guide",
+      "sources": [
+        "A",
+        "B",
+        "O",
+        "F"
+      ],
+      "hint": "Den Elektrikern bzw. Mechanikern oben am Laufsteg bei ihrem Gespräch über die Beleuchtung zuhören."
     },
     {
       "comment": "karma_l03_2_victim_spare",
@@ -200,12 +205,13 @@
     },
     {
       "comment": "karma_l03_2_farm_no_kill",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
-        "B"
+        "B",
+        "F"
       ],
-      "hint": "Den ersten Lager-/Pflanzenabschnitt ohne Tötungen durchqueren. Die genaue Sektorgrenze ist offen."
+      "hint": "Den ersten Lagerabschnitt ohne Tötungen durchqueren. Der +2-Bonus wurde beim Verlassen des Kühlraums durch das Wandloch beobachtet. Dort versteckt sich der misshandelte Soldat."
     },
     {
       "comment": "karma_l03_2_vents_sewers",
@@ -218,13 +224,14 @@
     },
     {
       "comment": "karma_l03_2_talk_4",
-      "confidence": "approx",
+      "confidence": "guide",
       "sources": [
         "A",
         "B",
-        "O"
+        "O",
+        "F"
       ],
-      "hint": "Gesprächstrigger 4: vermutlich die Wachen beim Kartenspiel bzw. im Turbinenbereich über Pawels Hinrichtung anhören."
+      "hint": "Die Wachen beim Kartenspiel bzw. im Turbinenbereich über Pawels Hinrichtung anhören."
     },
     {
       "comment": "karma_l03_2_balcony_no_kill",

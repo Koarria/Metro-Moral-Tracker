@@ -81,6 +81,30 @@ class TaskTests(unittest.TestCase):
         self.assertEqual(json.loads(HINT_PATH.read_text(encoding='utf-8')),
                          json.loads((HINT_PATH.parent/'ingame/moral_hints.json').read_text(encoding='utf-8')))
 
+    def test_facility_live_confirmed_mappings_and_route(self):
+        prefix = 'karma_l03_2_'
+        order = ['talk_2','talk_3','loot_no_kill','talk_1','victim_spare','victim_kill',
+                 'farm_no_kill','vents_sewers','talk_4','balcony_no_kill','hydro_no_kill',
+                 'officer_spare','officer_kill']
+        confirmed = {'talk_2': (1,'misshandelt'), 'talk_3': (1,'Spind'),
+                     'loot_no_kill': (3,'Pistole'), 'talk_1': (1,'Elektriker'),
+                     'farm_no_kill': (2,'Wandloch'), 'talk_4': (1,'Hinrichtung')}
+        for ident,(points,word) in confirmed.items():
+            rows = chapter_tasks([record(prefix+ident,points)],'l03_2')
+            self.assertEqual([r['comment'] for r in rows],[prefix+c for c in order])
+            done=[r for r in rows if r['status']=='done']
+            self.assertEqual(len(done),1)
+            self.assertEqual(done[0]['comment'],prefix+ident)
+            self.assertIn(word,done[0]['hint'])
+            self.assertEqual(done[0]['confidence'],'guide')
+            self.assertIn('F',done[0]['sources'])
+            self.assertEqual(done[0]['points'],points)
+        all_rows={r['comment']:r for r in chapter_tasks([],'l03_2')}
+        for k in ('balcony_no_kill','hydro_no_kill'):
+            self.assertEqual(all_rows[prefix+k]['confidence'],'approx')
+        for k in ('officer_spare','officer_kill'):
+            self.assertEqual(all_rows[prefix+k]['confidence'],'id')
+
     def test_reject_incomplete_or_duplicate_hint_file(self):
         data=json.loads(HINT_PATH.read_text(encoding='utf-8'))
         with TemporaryDirectory() as d:

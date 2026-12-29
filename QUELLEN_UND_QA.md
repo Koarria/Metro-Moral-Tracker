@@ -121,4 +121,30 @@ bestätigten konkreten Lösungsweg. Kein zusätzlicher Moralpunkt für
 Erfolg ausdrücklich von einer Moralpunktvergabe. Alle Werte bleiben
 unverändert (+7, -10 für Revolution; Korbut separat).
 
-Aktueller Katalog: 113 guide, 32 approx, 5 id (150 IDs).
+Katalogstand v1.5.3: 113 guide, 32 approx, 5 id (150 IDs).
+
+
+## Ingame 1.1.3: Facility – Live-Bestätigung
+
+Quelle F: Rückmeldung des Projektanwenders vom 29.12.2026 nach Beobachtung
+der Aufgabenmarkierungen im laufenden Spiel. Die zuvor anhand der
+Variablennamen angenommene Reihenfolge der sichtbaren Gespräche war falsch.
+
+| Interne ID (karma_l03_2_…) | Beobachtete Handlung | Punkte |
+| --- | --- | --- |
+| talk_2 | Misshandlung des Soldaten zu Beginn beobachten | +1 |
+| talk_3 | Gespräch über die Waffe im Spind | +1 |
+| loot_no_kill | Soldaten zum Spind folgen und Waffe nehmen | +3 |
+| talk_1 | Elektrikergespräch anhören | +1 |
+| farm_no_kill | Ausgang durch das Wandloch im Kühlraum | +2 |
+| talk_4 | Gespräch über Pawels Hinrichtung | +1 |
+
+Sechs Beschreibungen von approx zu guide umgestellt (Live-Beleg F).
+Die beobachtete Auslösung des ersten Sektorbonus belegt nicht sämtliche
+internen Bedingungen für den Bonus. Keine neuen Aussagen über die
+beiden weiteren +2-Sektoren, den Offizier oder andere Ereignisse.
+
+Aktueller Quellkatalog: 119 guide, 26 approx, 5 id (150 IDs).
+Die Quelldaten bleiben DE/EN und für externe Tracker synchron; das
+separate Ingame-Release baut nur die beiden DLLs. Die veröffentlichten
+externen EXEs v1.5.3 bleiben unverändert.

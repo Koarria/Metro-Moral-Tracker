@@ -26,7 +26,7 @@ A desktop, browser overlay or native in-game HUD companion for **Metro: Last Lig
 | `Metro_Moral_Tracker_Ingame_DE.zip` | Native DirectX 11 HUD (German) | No |
 | `Metro_Moral_Tracker_Ingame_EN.zip` | Native DirectX 11 HUD (English) | No |
 
-Both EXEs are standalone x64 Windows programs with Python bundled, requiring no game-directory installation. Each separate in-game ZIP contains the DLL, INI, instructions and licenses. All four downloads are available in the same release.
+Both EXEs are standalone x64 Windows programs with Python bundled, requiring no game-directory installation. Each separate in-game ZIP contains the DLL, INI, instructions and licenses. All four downloads are available in the joint release. **In-game only update:** [v1.1.3 (DE / EN)](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.3) fixes Facility hints. The standalone EXEs remain at v1.5.3.
 
 ### Native in-game HUD
 
