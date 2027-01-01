@@ -1,0 +1,45 @@
+name: Verify and publish diagnostic v1.1.0 draft
+
+on:
+  push:
+    branches: ['release/diagnostic-v1.1.0']
+    paths: ['.github/workflows/finish-diagnostic-v1.1.0.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  finish:
+    if: github.repository == 'Koarria/Metro-Moral-Tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Koarria/Metro-Moral-Tracker
+    steps:
+      - name: Verify the exact new draft by ID and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/506434251" > verified-draft.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('verified-draft.json'))
+          assert r['id']==506434251
+          assert r['tag_name']=='diagnostic-v1.1.0'
+          assert r['target_commitish']=='7713e09f6e821292d654195cc870a3ae471c520d'
+          assert r['name']=='Metro Last Light Redux - Compatibility Diagnostic v1.1.0'
+          assert r['draft'] and r['prerelease']
+          assert len(r['assets'])==1
+          a=r['assets'][0]
+          assert a['id']==983538545
+          assert a['name']=='MetroLL_Compatibility_Diagnostic_v1.1.0.zip'
+          assert a['state']=='uploaded' and a['size']==165686
+          assert a['digest']=='sha256:e8b8f8a907a23ac7f6cb84cbbbf7f80c2d3b3c1c94fe47ed039265a2a2a519e9'
+          print('Verified exact Steam-tested ZIP and correct draft ID.')
+          PY
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          gh api --method PATCH "repos/$GH_REPO/releases/506434251" -F draft=false -F prerelease=true -f make_latest=false --jq '{id,tag_name,draft,prerelease,html_url,assets:[.assets[]|{name,digest,size,browser_download_url}]}'
+          gh api "repos/$GH_REPO/releases/506434251" --jq '.draft == false and .prerelease == true' | grep -Fx true
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$latest"
+          echo "Latest regular release unchanged."
