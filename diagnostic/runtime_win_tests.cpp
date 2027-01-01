@@ -30,6 +30,7 @@ int wmain(int argc,wchar_t** argv){
         check(report.find("Loaded module headers match disk: YES")!=std::string::npos,"live module not recognized");
         check(report.find("Matches tested Steam executable: NO")!=std::string::npos,"fixture misidentified as game");
         check(report.find("stable two samples=YES")==std::string::npos,"fixture misidentified compatible");
+        check(report.find("=== LOADED GRAPHICS / PLATFORM API INDICATORS ===")!=std::string::npos,"graphics indicator block missing");
         check(report.find("No process memory was modified.")!=std::string::npos,"missing privacy notice");
         std::cout<<"Windows read-only process identification, file hash, PE header and live code read verified with synthetic fixture.\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<"\n";result=1;}

@@ -7,7 +7,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parent
 BIN = ROOT / "build" / "Release" / "MetroLL_Compatibility_Diagnostic.exe"
 OUT = ROOT / "dist"
-NAME = "MetroLL_Compatibility_Diagnostic_v1.1.0.zip"
+NAME = "MetroLL_Compatibility_Diagnostic_v1.2.0.zip"
 
 
 def check(ok, why):

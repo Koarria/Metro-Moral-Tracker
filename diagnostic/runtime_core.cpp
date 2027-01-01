@@ -183,6 +183,7 @@ bool sample(const Reader& f,const Result& d,Address base,std::uint32_t root_rva,
            accessor(f,s.getter,s.manager,base+d.text_rva,base+d.text_rva+d.text_size)==s.player;
 }
 }
+Address decode_simple_accessor(const Reader& f,Address pc,Address rcx,Address lo,Address hi){return accessor(f,pc,rcx,lo,hi);}
 RuntimeResult analyze_runtime(const Result& disk,Address base,std::uint32_t module_size,const Reader& f,const Pause& pause) {
     RuntimeResult out;
     if(!verify_module(disk,base,module_size,f)){
@@ -206,6 +207,7 @@ RuntimeResult analyze_runtime(const Result& disk,Address base,std::uint32_t modu
         else forms.push_back(static_cast<std::size_t>(it-patterns.begin()));
     }
     std::map<std::uint32_t,Candidate> candidates;
+    LooseScan loose;
     for(const auto& s:disk.sections){
         if(!s.executable||!s.size)continue;
         out.requested_bytes+=s.size;
@@ -231,6 +233,7 @@ RuntimeResult analyze_runtime(const Result& disk,Address base,std::uint32_t modu
             off+=n;
         }
         for(const auto& range:ranges){
+            collect_loose_refs(disk,code.data()+range.first,range.second-range.first,s.rva+static_cast<std::uint32_t>(range.first),loose);
             if(range.second-range.first<14)continue;
             for(std::size_t pos=range.first;pos<=range.second-14;++pos){
                 const auto* p=code.data()+pos;
@@ -279,6 +282,7 @@ RuntimeResult analyze_runtime(const Result& disk,Address base,std::uint32_t modu
         }
         out.layouts.push_back(check);
     }
+    if(out.readable_bytes>0)out.deep=discover_layouts(disk,base,f,pause,loose,out.candidates);
     if(out.readable_bytes==0)out.status="No executable pages could be read. Runtime signatures cannot be evaluated.";
     else if(std::any_of(out.layouts.begin(),out.layouts.end(),[](const LayoutCheck& c){return c.stable;}))
         out.status="Stable candidate pointer chain and ledger header verified with two read-only runtime samples. Check entry-test status above; overlay rendering remains untested.";
@@ -310,7 +314,8 @@ std::string runtime_report(const RuntimeResult& r){
          <<", stable two samples="<<yes(c.stable)<<"\n";
         if(r.scan_limited)s<<"Scan/candidate bounds reached; additional evidence may be omitted.\n";
     }
-    s<<"Runtime assessment: "<<r.status<<"\n"
+    s<<"Reference-layout assessment: "<<r.status<<"\n"
+     <<deep_report(r.deep)
      <<"No graphics hooks were installed or tested. No process memory was modified.\n"
      <<"No absolute memory addresses, executable bytes, campaign names, scores, records, account data or installation paths are included.\n"
      <<"Copy and paste this text report for the mod developer.\n";

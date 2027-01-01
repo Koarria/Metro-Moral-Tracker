@@ -1,7 +1,7 @@
 #include <winver.h>
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,1,0,0
- PRODUCTVERSION 1,1,0,0
+ FILEVERSION 1,2,0,0
+ PRODUCTVERSION 1,2,0,0
  FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
  FILEFLAGS 0
  FILEOS VOS_NT_WINDOWS32
@@ -14,11 +14,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Koarria (project maintainer)\0"
             VALUE "FileDescription", "Metro Last Light Redux compatibility diagnostic\0"
-            VALUE "FileVersion", "1.1.0.0\0"
+            VALUE "FileVersion", "1.2.0.0\0"
             VALUE "InternalName", "MetroLL_Compatibility_Diagnostic\0"
             VALUE "OriginalFilename", "MetroLL_Compatibility_Diagnostic.exe\0"
             VALUE "ProductName", "Metro Moral Tracker Compatibility Diagnostic\0"
-            VALUE "ProductVersion", "1.1.0\0"
+            VALUE "ProductVersion", "1.2.0\0"
             VALUE "Comments", "Read-only local file and live process analysis; https://github.com/Koarria/Metro-Moral-Tracker\0"
         END
     END

@@ -23,7 +23,7 @@ void message(const wchar_t* text, UINT flags) {
 }
 std::wstring choose_report() {
     std::array<wchar_t,32768> path{};
-    constexpr wchar_t default_name[]=L"MetroLL_Compatibility_Report_v1.1.0.txt";
+    constexpr wchar_t default_name[]=L"MetroLL_Compatibility_Report_v1.2.0.txt";
     std::copy(std::begin(default_name),std::end(default_name),path.begin());
     PWSTR desktop=nullptr;
     std::wstring start;
@@ -55,6 +55,8 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
         L"1. Start Metro: Last Light Redux and load a campaign checkpoint.\n"
         L"2. Leave the game running and switch back to this window (Alt+Tab).\n"
         L"3. Click OK. The tool finds metro.exe automatically.\n"
+        L"   Prefer a checkpoint where you have already earned moral points.\n"
+        L"   Please wait: the extended scan may take a little while.\n"
         L"4. Save the text report. Copy and paste its contents for the mod developer.\n\n"
         L"Only read access is used. No files are uploaded, no game files are changed, and no administrator rights are needed.",
         title,MB_OKCANCEL|MB_ICONINFORMATION|MB_SETFOREGROUND);

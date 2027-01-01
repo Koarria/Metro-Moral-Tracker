@@ -213,7 +213,7 @@ std::string report(const Bytes& data,const std::string& sha256,const Result& r) 
     const bool steam=sha256==game_identity::expected_hash;
     const bool requested=sha256==requester_hash;
     std::ostringstream s;
-    s << "Metro: Last Light Redux - Compatibility diagnostic v1.1.0\n"
+    s << "Metro: Last Light Redux - Compatibility diagnostic v1.2.0\n"
       << "Read-only on-disk analysis (runtime results follow separately).\n"
       << "This report contains no installation path, account data, save data or executable bytes.\n\n"
       << "File size (bytes): " << data.size() << "\nSHA-256: " << sha256 << "\n"

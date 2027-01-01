@@ -1,11 +1,8 @@
 #pragma once
-#include "core.h"
+#include "deep_core.h"
 #include <functional>
 #include <string>
 namespace metrodiag {
-using Address = std::uint64_t;
-using Reader = std::function<bool(Address,void*,std::size_t)>;
-using Pause = std::function<void()>;
 struct LayoutCheck {
     std::uint32_t root_rva=0;
     bool readable_root=false, level_recognized=false, player_resolved=false;
@@ -19,6 +16,7 @@ struct RuntimeResult {
     std::vector<SignatureResult> signatures;
     std::vector<Candidate> candidates;
     std::vector<LayoutCheck> layouts;
+    DeepResult deep;
     std::string status;
 };
 RuntimeResult analyze_runtime(const Result& disk,Address base,std::uint32_t module_size,

@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 #include <utility>
+#include <sstream>
+#include "graphics_core.h"
 #include "runtime_win.h"
 #include "win_io.h"
 #include "../ingame/src/game_identity.h"
@@ -82,6 +84,47 @@ bool read_remote(HANDLE h,Address at,void* out,std::size_t n){
     SIZE_T got=0;
     return ReadProcessMemory(h,reinterpret_cast<LPCVOID>(at),out,n,&got)&&got==n;
 }
+std::string loaded_graphics(DWORD pid,const Reader& f){
+    std::ostringstream s;
+    s<<"\n=== LOADED GRAPHICS / PLATFORM API INDICATORS ===\n";
+    Handle snap(CreateToolhelp32Snapshot(TH32CS_SNAPMODULE|TH32CS_SNAPMODULE32,pid));
+    MODULEENTRY32W e{};e.dwSize=sizeof(e);
+    if(!snap.valid()||!Module32FirstW(snap.value,&e)){s<<"Could not enumerate loaded modules.\n";return s.str();}
+    const std::vector<std::pair<std::wstring,std::vector<std::string>>> allow{
+        {L"dinput8.dll",{"DirectInput8Create"}},
+        {L"dxgi.dll",{"CreateDXGIFactory","CreateDXGIFactory1","CreateDXGIFactory2"}},
+        {L"d3d11.dll",{"D3D11CreateDevice","D3D11CreateDeviceAndSwapChain"}},
+        {L"d3d12.dll",{"D3D12CreateDevice"}},
+        {L"d3d9.dll",{"Direct3DCreate9","Direct3DCreate9Ex"}},
+        {L"vulkan-1.dll",{"vkGetInstanceProcAddr"}},
+        {L"steam_api64.dll",{}},{L"galaxy64.dll",{}},{L"eossdk-win64-shipping.dll",{}}
+    };
+    std::vector<unsigned> seen(allow.size());
+    wchar_t system[MAX_PATH]{};
+    const auto n=GetSystemDirectoryW(system,MAX_PATH);
+    const std::wstring sys=n&&n<MAX_PATH?std::wstring(system,n)+L"\\":std::wstring{};
+    do{
+        std::wstring name(e.szModule);
+        for(auto& c:name)if(c>=L'A'&&c<=L'Z')c+=L'a'-L'A';
+        for(std::size_t i=0;i<allow.size();++i)if(name==allow[i].first){
+            if(seen[i]++>=4)continue;
+            s<<"  "<<std::string(name.begin(),name.end())<<": LOADED";
+            if(name==L"dinput8.dll"){
+                const std::wstring path(e.szExePath);
+                const bool is_system=!sys.empty()&&path.size()>=sys.size()&&
+                    CompareStringOrdinal(path.data(),static_cast<int>(sys.size()),sys.data(),static_cast<int>(sys.size()),TRUE)==CSTR_EQUAL;
+                s<<" (location category: "<<(sys.empty()?"unknown":(is_system?"system":"non-system"))<<")";
+            }
+            s<<"\n";
+            for(const auto& p:probe_exports(reinterpret_cast<Address>(e.modBaseAddr),e.modBaseSize,f,allow[i].second))
+                s<<"    "<<p.name<<": "<<export_status(p.status)<<"\n";
+        }
+        e.dwSize=sizeof(e);
+    }while(Module32NextW(snap.value,&e));
+    for(std::size_t i=0;i<allow.size();++i)if(!seen[i])s<<"  "<<std::string(allow[i].first.begin(),allow[i].first.end())<<": NOT OBSERVED\n";
+    s<<"Loaded libraries and named exports are indicators only; active rendering, swap-chain behavior and overlay hooks were not tested. No module paths were reported.\n";
+    return s.str();
+}
 }
 std::string diagnose_running_game(){
     const auto pid=find_game();
@@ -98,6 +141,6 @@ std::string diagnose_running_game(){
     DWORD exit_code=0;
     if(!GetExitCodeProcess(proc.value,&exit_code)||exit_code!=STILL_ACTIVE)
         throw std::runtime_error("The game stopped during diagnosis. Start it again and load a checkpoint before retrying.");
-    return report(data,hash,disk)+runtime_report(runtime);
+    return report(data,hash,disk)+runtime_report(runtime)+loaded_graphics(pid,read);
 }
 }
