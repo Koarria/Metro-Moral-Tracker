@@ -1,0 +1,96 @@
+name: English minimal in-game test build
+
+on:
+  push:
+    branches: ['test/ingame-en-minimal-1.1.4']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metro-en-minimal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test-english:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13.12'
+          architecture: x64
+      - name: Verify translation and catalog parity
+        run: python ingame/verify_localization.py
+      - name: Configure English x64 DLL with test version metadata
+        run: cmake -S ingame -B ingame/build-en -A x64 -DMETRO_HUD_ENGLISH=ON -DMETRO_EN_MINIMAL_TEST=ON
+      - name: Build native Release DLL and tests
+        run: cmake --build ingame/build-en --config Release --parallel 4
+      - name: Run existing native regression tests
+        run: ctest --test-dir ingame/build-en -C Release --output-on-failure
+      - name: Verify Windows file metadata
+        shell: pwsh
+        run: |
+          $path = (Resolve-Path ingame/build-en/Release/dinput8.dll).Path
+          $v = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($path)
+          if ($v.FileDescription -cne "Metro Moral Tracker in-game HUD (English test build)" -or
+              $v.ProductName -cne "Metro Moral Tracker" -or
+              $v.FileVersion -cne "1.1.4.0" -or
+              $v.ProductVersion -cne "1.1.4-en-minimal-test.1" -or
+              $v.OriginalFilename -cne "dinput8.dll" -or $v.IsDebug -or -not $v.IsPreRelease) {
+            throw "Unexpected Windows version metadata"
+          }
+          $v | Format-List FileDescription,ProductName,FileVersion,ProductVersion,OriginalFilename,IsDebug,IsPreRelease
+      - name: Verify original packaging workflow
+        run: python ingame/package_release.py --language EN
+      - name: Configure clean second build
+        run: cmake -S ingame -B ingame/repeat -A x64 -DMETRO_HUD_ENGLISH=ON -DMETRO_EN_MINIMAL_TEST=ON
+      - name: Rebuild DLL independently in second directory
+        run: cmake --build ingame/repeat --config Release --target dinput8 --parallel 4
+      - name: Verify reproducibility and PE security checks
+        run: python ingame/verify_m02.py EN
+      - name: Package exact two-file ZIP and test shipped INI
+        run: python ingame/package_minimal_en.py
+      - name: Record source revision and build settings
+        shell: pwsh
+        run: |
+          @(
+            "TEST ONLY - not an official release"
+            "Source commit: $env:GITHUB_SHA"
+            "Base tested source: f95df42414fda6f4e01adaa8f1b2dec9bfa0eb4a"
+            "Workflow run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "$(cmake --version | Select-Object -First 1)"
+            "MSVC x64 Release; MinHook and Dear ImGui pinned at the existing revisions"
+            (Get-Content ingame/build-en/CMakeCache.txt | Where-Object { $_ -match '^CMAKE_GENERATOR(:|_PLATFORM:)' })
+          ) | Set-Content -Encoding utf8 ingame/dist/BUILD_INFO_MINIMAL_EN.txt
+      - name: Upload the exact minimal test ZIP
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ingame/dist/Metro_Moral_Tracker_Ingame_EN_Minimal_Test.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Verify uploaded artifact digest
+        shell: pwsh
+        env:
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          $digest = (Get-FileHash ingame/dist/Metro_Moral_Tracker_Ingame_EN_Minimal_Test.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $uploaded = ($env:ARTIFACT_DIGEST -replace '^sha256:', '').ToLowerInvariant()
+          if ($digest -cne $uploaded) { throw "Uploaded archive digest mismatch" }
+          Write-Host "Verified uploaded exact ZIP SHA-256: $digest"
+      - name: Upload verification evidence separately
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Metro-EN-Minimal-Test-Verification
+          path: |
+            ingame/dist/SHA256-MINIMAL-EN.txt
+            ingame/dist/MINIMAL-EN-VERIFICATION.txt
+            ingame/dist/SECURITY-EN.txt
+            ingame/dist/BUILD_INFO_MINIMAL_EN.txt
+          if-no-files-found: error
+          retention-days: 30
