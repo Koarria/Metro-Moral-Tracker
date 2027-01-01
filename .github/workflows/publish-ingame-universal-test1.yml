@@ -1,0 +1,25 @@
+name: Add verified universal test ZIPs to ingame v1.1.4
+on:
+  push:
+    branches: ['publish/ingame-universal-test1-to-v1.1.4']
+    paths:
+      - '.github/workflows/publish-ingame-universal-test1.yml'
+      - '.github/scripts/publish-ingame-universal-test1.py'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-ingame-universal-test1-to-v1.1.4
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify and attach exact original build archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/publish-ingame-universal-test1.py
