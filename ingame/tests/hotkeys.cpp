@@ -16,13 +16,33 @@ static std::string utf16(std::string_view s,bool little){
     return result;
 }
 int main(int argc,char** argv){
-    assert(argc==2);
+    assert(argc==2||argc==3);
     std::ifstream input(argv[1],std::ios::binary);
     assert(input.is_open());
     std::string sample((std::istreambuf_iterator<char>(input)),{});
     // Accommodate Git checkout converting LF to CRLF.
     std::string normalized;for(char c:sample)if(c!='\r')normalized+=c;
-    assert(normalized==defaultIni);
+    if(argc==2)assert(normalized==defaultIni);
+    else{
+        // The two-file Epic test ZIP carries all required license notices as
+        // comment lines in the INI. Ensure these do not change the settings.
+        assert(std::string_view(argv[2])=="--packaged");
+        assert(sample.size()<16385);
+        const std::string_view original(defaultIni);
+        assert(normalized.compare(0,original.size(),original)==0);
+        std::string_view tail(normalized);
+        tail.remove_prefix(original.size());
+        while(!tail.empty()){
+            const auto nl=tail.find('\n');
+            const auto line=trim(tail.substr(0,nl));
+            assert(line.empty()||line.front()==';');
+            if(nl==std::string_view::npos)break;
+            tail.remove_prefix(nl+1);
+        }
+        const auto actual=parse_ini(sample);
+        assert(actual.foundSection&&actual.foundPosition&&!actual.conflict&&!actual.invalidHints&&!actual.invalidHud&&!actual.invalidPosition);
+        assert(actual.keys.hints==0x78&&actual.keys.hud==0x79&&actual.position==HudPosition::topLeft);
+    }
     expect(defaultIni,0x78,0x79);assert(parse_ini(defaultIni).foundSection);
     expect("",0x78,0x79);
     expect("[Nothing]\nToggleHints=F8\nToggleHUD=F11",0x78,0x79);

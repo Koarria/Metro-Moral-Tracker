@@ -3,7 +3,7 @@
 
 namespace game_identity {
 inline constexpr std::string_view expected_hash =
-    "8b16746b2786ea3de533c8aec6fddb96de72633ef0b4234f6eb0eed1509adb31";
+    "506e96bef28d0f8f64e682ae0a7d64d8c7164e367154fc5ad4c8cc02871b8cf7";
 inline bool supported_name(std::wstring_view path) noexcept {
     const auto slash=path.find_last_of(L"\\/");
     if(slash!=std::wstring_view::npos) path.remove_prefix(slash+1);
