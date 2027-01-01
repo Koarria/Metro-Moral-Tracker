@@ -1,20 +1,23 @@
-# Metro Moral Tracker – Ingame 1.1.4 Crash Diagnostic EN Test 1
+# Metro Moral Tracker – Ingame 1.1.4 Crash Diagnostic EN Test 2
 
-**Temporary diagnostic build, not a regular release.** Based on Universal Test 1 (commit a0cb718fe4fead0c2b9c0201735c808efe79127e), with explicit checkpoint logging added. The same memory validation, graphics discovery and three fallback probes, overlay, scoring and chapter catalog are retained. No fixed executable hash. No repair or special support for third-party mods is attempted here.
+**Temporary diagnostic candidate. Steam testing first; actual Epic compatibility remains unverified.** Based on Crash Diagnostic Test 1 (eba6668404855c4b52628a5d8e2fcbce932b1719). Test 1's report stopped at the first factory-hook activation during the original DirectInput initialization. The last checkpoint is not conclusive proof of cause.
 
-## Test instructions
+## What changed
 
-1. Close Metro completely. Temporarily remove other mods' loader DLLs from the game directory (if installed). Do not remove original game files or overwrite another mod's dinput8.dll.
-2. Back up your previous Moral Tracker DLL. Download the diagnostic ZIP and copy its dinput8.dll next to metro.exe. Keep your existing tracker INI, or use the supplied INI if none exists.
-3. Before retrying, keep any old diagnostic report elsewhere. Start the game and, if possible, load a main campaign checkpoint and test F9 and F10.
-4. After the game closes or crashes, open **MetroMoralTracker-Diagnostic.txt** in the game folder. If it is not there, check the Windows temporary folder (type %TEMP% in File Explorer).
-5. Copy the text for the mod developer. If no fresh report was created, note whether the crash was immediate and provide the faulting module and exception code from the Windows Application error report, if available.
-6. Restore your backed-up normal tracker DLL when finished. Do not use the diagnostic for routine gameplay.
+- Runtime startup is scheduled only after a successful original DirectInput8Create call. The same live-reference guard and a stable, visible, sufficiently sized own-process window are required for at least one second. A five-minute readiness timeout leaves hooks uninstalled.
+- The diagnostic build omits global DXGI factory and swap-chain-creation hooks. All three original discovery probes (DX11 legacy, DX11 flip, DX12) remain. Only executable image-backed Present/Present1 targets are prepared; references to their modules remain held to prevent unloading.
+- All discovered methods are queued with MinHook and activated once, after probe objects and the hidden probe window have been released. A reported activation failure leaves drawing disabled; potentially active detours retain their original-call trampolines. No retries or forced exception recovery.
+- More startup and hook checkpoints, plus bounded status snapshots after 5, 15, 30 and 60 seconds of successful startup. No changes to tracker scoring, catalog, memory layout, F9/F10, rendering code or configuration. DX11 main-campaign HUD only. DX12 is discovery only.
+- No fixed game executable hash; no attempt to support arbitrary third-party mod combinations.
 
-The report is replaced at the first DirectInput export call in each new game process. It starts outside DllMain to avoid I/O under the Windows loader lock. A crash before that point or failure to open/write a report may leave no new report. Logs contain fixed stage labels, selected API return codes, elapsed time, sequence numbers, thread IDs and presence/location categories of a few fixed module names. No absolute paths, account data, save data, chapter names, scores, raw memory addresses, executable bytes or memory dumps. No network or log uploads. Review the report before sharing. All lines are flushed; repeated stages and overall output are bounded. The last logged operation is a clue, not definitive proof, since game threads run concurrently and diagnostic I/O can change timing.
+## Test
 
-## Build and verification
+Close Metro and temporarily disable other mods. Copy the diagnostic DLL next to metro.exe, replacing only the existing Moral Tracker DLL. Keep the existing tracker INI or use the supplied one. Launch Metro once, load a main campaign checkpoint if possible, test the HUD and F9/F10, and exit. After a successful run or crash, copy the contents of **MetroMoralTracker-Diagnostic.txt** from the game directory (fallback: %TEMP%). If no fresh report exists, report that. No Windows crash report is requested.
 
-Windows MSVC x64 Release: configure with -DMETRO_HUD_ENGLISH=ON -DMETRO_CRASH_DIAGNOSTIC=ON. With the diagnostic option off the logging code is not compiled into the DLL. GitHub Actions performs the usual automated tests and a logger test with forced termination of a separate test child, reproduces the DLL in a second clean directory, verifies hardening and packs only DLL and INI (license notices appended as comments). No original release is replaced.
+The report replaces the previous session when the DirectInput export is first called. Nothing is logged inside DllMain. Fixed labels, API status codes, relative milliseconds, thread IDs and fixed module categories only; no paths, raw addresses, account data, chapter names, scores, save content, executable bytes or memory dumps. No network transmission. Checkpoints are immediately flushed and bounded. The last record is not proof of cause. An early loader failure or report-writing failure may leave no new report.
 
-The same F9/F10 controls and INI settings as the standard tracker apply. DirectX 11 main campaign only. The DX12 probe is for graphics-hook discovery, not a DX12 HUD. This build requires a practical Steam/Epic test; passing automated tests does not establish storefront or mod compatibility. Unsigned DLL. Do not disable your security protections.
+## Verification
+
+Configure Windows MSVC x64 Release with -DMETRO_HUD_ENGLISH=ON -DMETRO_CRASH_DIAGNOSTIC=ON. The safe startup path and logging are diagnostic-only on this branch. Automated tests include visible-window readiness, real DX11 WARP probe discovery and deferred activation, original-call forwarding, legacy/flip/resize transitions, and durable concurrent logging. Independent clean build comparison and PE hardening/package verification are required before the separate prerelease is published. Only DLL and INI are packaged, including license notices as INI comments.
+
+The diagnostic is not intended for routine gameplay. MinHook's batch activation still suspends threads; even with the reduced hook set and delayed startup a crash is possible. Probe-only discovery could miss an implementation unique to the actual game's graphics configuration. Actual Steam and Epic tests are needed. Do not disable security protections.

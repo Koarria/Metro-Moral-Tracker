@@ -14,6 +14,13 @@
 
 using Microsoft::WRL::ComPtr;
 namespace {
+#ifdef METRO_SAFE_HOOK_STARTUP
+std::atomic<bool> drawAllowed{false};
+std::atomic<bool> presentSeen{false}, present1Seen{false}, hudSeen{false}, forwardedSeen{false};
+unsigned queuedHooks=0; // only the startup worker accesses these
+bool activationAttempted=false;
+bool preparationFailed=false;
+#endif
 #ifdef METRO_CRASH_DIAGNOSTIC
 void hook_event(const char* name,const char* phase) noexcept {
     char message[128]{};
@@ -54,14 +61,60 @@ template<class Fn,std::size_t N=8> struct Hooks {
                 void* trampoline=nullptr;
 #ifdef METRO_CRASH_DIAGNOSTIC
                 const bool trace=diagnosticAttempts<16;
-                if(trace){++diagnosticAttempts;hook_event(name,"MH_CreateHook begin");}
+                if(trace){++diagnosticAttempts;}
+#endif
+#ifdef METRO_SAFE_HOOK_STARTUP
+                // Log target category, never an address. Verify executable committed
+                // image memory before asking MinHook to prepare a trampoline.
+                MEMORY_BASIC_INFORMATION region{};
+                const auto queried=VirtualQuery(target,&region,sizeof(region));
+                const auto protection=region.Protect&0xff;
+                const bool executable=protection==PAGE_EXECUTE||protection==PAGE_EXECUTE_READ||
+                    protection==PAGE_EXECUTE_READWRITE||protection==PAGE_EXECUTE_WRITECOPY;
+                if(!queried||region.State!=MEM_COMMIT||region.Type!=MEM_IMAGE||
+                   !executable||(region.Protect&PAGE_GUARD)){
+                    hook_event(name,"target is not committed executable image memory; skipped");
+                    return false;
+                }
+                HMODULE owner=nullptr;
+                // Keep a loader reference to the implementation for the lifetime
+                // of a prepared hook, even after its probe device is released.
+                if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                                       reinterpret_cast<LPCWSTR>(target),&owner)){
+                    hook_event(name,"target module lookup failed; skipped");
+                    return false;
+                }
+                const char* ownerLabel=owner&&owner==GetModuleHandleW(L"dxgi.dll")?"target module: DXGI":
+                    owner&&owner==GetModuleHandleW(L"d3d11.dll")?"target module: D3D11":
+                    owner&&owner==GetModuleHandleW(L"d3d12.dll")?"target module: D3D12":"target module: other image";
+                hook_event(name,ownerLabel);
+#endif
+#ifdef METRO_CRASH_DIAGNOSTIC
+                if(trace)hook_event(name,"MH_CreateHook begin");
 #endif
                 auto status=MH_CreateHook(target,reinterpret_cast<void*>(detours[i]),&trampoline);
 #ifdef METRO_CRASH_DIAGNOSTIC
                 if(trace)hook_result(name,"MH_CreateHook returned",status);
 #endif
-                if(status!=MH_OK)return false;
+                if(status!=MH_OK){
+#ifdef METRO_SAFE_HOOK_STARTUP
+                    FreeLibrary(owner);
+#endif
+                    return false;
+                }
                 original[i].store(reinterpret_cast<Fn>(trampoline),std::memory_order_release);
+#ifdef METRO_SAFE_HOOK_STARTUP
+                if(trace)hook_event(name,"MH_QueueEnableHook begin");
+                status=MH_QueueEnableHook(target);
+                if(trace)hook_result(name,"MH_QueueEnableHook returned",status);
+                if(status==MH_OK){targets[i]=target;++queuedHooks;return true;}
+                // Nothing has been activated yet. Do not retry or apply an
+                // uncertain queue; fail closed and keep the game running.
+                targets[i]=target;
+                preparationFailed=true;
+                hook_event(name,"queue failed; activation will be skipped");
+                return false;
+#else
 #ifdef METRO_CRASH_DIAGNOSTIC
                 if(trace)hook_event(name,"MH_EnableHook begin");
 #endif
@@ -79,6 +132,7 @@ template<class Fn,std::size_t N=8> struct Hooks {
 #endif
                 original[i].store(nullptr,std::memory_order_release);
                 return false;
+#endif
             }
             // No more free slots: leave this implementation unmodified.
         }catch(...){}
@@ -91,24 +145,30 @@ template<class T> void* method(T* obj,unsigned index){
     return obj?(*reinterpret_cast<void***>(obj))[index]:nullptr;
 }
 
+#ifndef METRO_SAFE_HOOK_STARTUP
 using FactoryFn=HRESULT(WINAPI*)(REFIID,void**);
 using Factory2Fn=HRESULT(WINAPI*)(UINT,REFIID,void**);
 using CreateFn=HRESULT(STDMETHODCALLTYPE*)(IDXGIFactory*,IUnknown*,DXGI_SWAP_CHAIN_DESC*,IDXGISwapChain**);
 using CreateHwndFn=HRESULT(STDMETHODCALLTYPE*)(IDXGIFactory2*,IUnknown*,HWND,const DXGI_SWAP_CHAIN_DESC1*,const DXGI_SWAP_CHAIN_FULLSCREEN_DESC*,IDXGIOutput*,IDXGISwapChain1**);
+#endif
 using PresentFn=HRESULT(STDMETHODCALLTYPE*)(IDXGISwapChain*,UINT,UINT);
 using Present1Fn=HRESULT(STDMETHODCALLTYPE*)(IDXGISwapChain1*,UINT,UINT,const DXGI_PRESENT_PARAMETERS*);
 
 struct Tables {
+#ifndef METRO_SAFE_HOOK_STARTUP
     Hooks<FactoryFn> factory;
     Hooks<Factory2Fn> factory2;
     Hooks<CreateFn> create;
     Hooks<CreateHwndFn> hwnd;
+#endif
     Hooks<PresentFn> present;
     Hooks<Present1Fn> present1;
 };
 Tables& tables(){static Tables* t=new Tables;return *t;}
 void hook_chain(IDXGISwapChain* sc) noexcept;
+#ifndef METRO_SAFE_HOOK_STARTUP
 void hook_factory(IUnknown* raw) noexcept;
+#endif
 thread_local bool in_present=false;
 struct PresentGuard {
     PresentGuard(){in_present=true;}
@@ -117,8 +177,14 @@ struct PresentGuard {
 
 template<std::size_t I> HRESULT STDMETHODCALLTYPE present_hook(IDXGISwapChain* sc,UINT sync,UINT flags){
     auto original=tables().present.get<I>();
+#ifdef METRO_SAFE_HOOK_STARTUP
+    if(!drawAllowed.load(std::memory_order_acquire))return original(sc,sync,flags);
+#endif
     if(in_present)return original(sc,sync,flags);
     PresentGuard guard;
+#ifdef METRO_SAFE_HOOK_STARTUP
+    presentSeen.store(true,std::memory_order_relaxed);
+#endif
     DIAG_FIRST("Present hook entered (first non-recursive call)");
     RendererFrame frame{};
     DIAG_FIRST("Present: renderer_draw begin");
@@ -127,6 +193,10 @@ template<std::size_t I> HRESULT STDMETHODCALLTYPE present_hook(IDXGISwapChain* s
     if(frame.drawn){DIAG_FIRST("Present: first HUD draw completed; original Present about to run");}
     DIAG_FIRST("Present: original call begin");
     const auto hr=original(sc,sync,flags);
+#ifdef METRO_SAFE_HOOK_STARTUP
+    if(frame.drawn)hudSeen.store(true,std::memory_order_relaxed);
+    if(SUCCEEDED(hr))forwardedSeen.store(true,std::memory_order_relaxed);
+#endif
     DIAG_FIRST_CODE("Present: original call returned (HRESULT)",hr);
     if(frame.drawn){DIAG_FIRST_CODE("Present: original call returned after first HUD draw (HRESULT)",hr);}
     try{renderer_report(frame,hr);}catch(...){DIAG_FIRST("Present: renderer_report C++ exception");}
@@ -134,8 +204,14 @@ template<std::size_t I> HRESULT STDMETHODCALLTYPE present_hook(IDXGISwapChain* s
 }
 template<std::size_t I> HRESULT STDMETHODCALLTYPE present1_hook(IDXGISwapChain1* sc,UINT sync,UINT flags,const DXGI_PRESENT_PARAMETERS* p){
     auto original=tables().present1.get<I>();
+#ifdef METRO_SAFE_HOOK_STARTUP
+    if(!drawAllowed.load(std::memory_order_acquire))return original(sc,sync,flags,p);
+#endif
     if(in_present)return original(sc,sync,flags,p);
     PresentGuard guard;
+#ifdef METRO_SAFE_HOOK_STARTUP
+    present1Seen.store(true,std::memory_order_relaxed);
+#endif
     DIAG_FIRST("Present1 hook entered (first non-recursive call)");
     RendererFrame frame{};
     DIAG_FIRST("Present1: renderer_draw begin");
@@ -144,6 +220,10 @@ template<std::size_t I> HRESULT STDMETHODCALLTYPE present1_hook(IDXGISwapChain1*
     if(frame.drawn){DIAG_FIRST("Present1: first HUD draw completed; original Present1 about to run");}
     DIAG_FIRST("Present1: original call begin");
     const auto hr=original(sc,sync,flags,p);
+#ifdef METRO_SAFE_HOOK_STARTUP
+    if(frame.drawn)hudSeen.store(true,std::memory_order_relaxed);
+    if(SUCCEEDED(hr))forwardedSeen.store(true,std::memory_order_relaxed);
+#endif
     DIAG_FIRST_CODE("Present1: original call returned (HRESULT)",hr);
     if(frame.drawn){DIAG_FIRST_CODE("Present1: original call returned after first HUD draw (HRESULT)",hr);}
     try{renderer_report(frame,hr);}catch(...){DIAG_FIRST("Present1: renderer_report C++ exception");}
@@ -159,6 +239,7 @@ void hook_chain(IDXGISwapChain* sc) noexcept {
             t.present1.add(method(sc1.Get(),22),DETOURS(present1_hook),"Present1");
     }catch(...){}
 }
+#ifndef METRO_SAFE_HOOK_STARTUP
 template<std::size_t I> HRESULT STDMETHODCALLTYPE create_hook(IDXGIFactory* self,IUnknown* dev,DXGI_SWAP_CHAIN_DESC* desc,IDXGISwapChain** result){
     DIAG_FIRST("CreateSwapChain hook: original call begin");
     auto hr=tables().create.get<I>()(self,dev,desc,result);
@@ -199,6 +280,7 @@ template<std::size_t I> HRESULT WINAPI factory2_hook(UINT flags,REFIID iid,void*
     if(SUCCEEDED(hr)&&result&&*result)hook_factory(static_cast<IUnknown*>(*result));
     return hr;
 }
+#endif
 #undef DETOURS
 }
 bool start_dxgi_hooks() noexcept{
@@ -209,6 +291,10 @@ bool start_dxgi_hooks() noexcept{
         if(mh!=MH_OK&&mh!=MH_ERROR_ALREADY_INITIALIZED){
             return false;
         }
+#ifdef METRO_SAFE_HOOK_STARTUP
+        DIAG("Safe DXGI startup: global factory and swap-chain-creation hooks disabled; Present methods only");
+        return true;
+#else
         // Observe future actual factory creations and seed the factory methods.
         // Existing chains are covered by the three fallback probes below.
         DIAG("System DXGI load: begin");
@@ -230,8 +316,37 @@ bool start_dxgi_hooks() noexcept{
         DIAG(probe?"DXGI initial factory probe: successful":"DXGI initial factory probe: unavailable");
         
         return a||b||c||probe;
+#endif
     }catch(...){DIAG("DXGI initialization: C++ exception caught");return false;}
 }
+#ifdef METRO_SAFE_HOOK_STARTUP
+void report_dxgi_status() noexcept{
+    DIAG("Safe DXGI status snapshot:");
+    DIAG(presentSeen.load(std::memory_order_relaxed)?"  Present observed: YES":"  Present observed: NO");
+    DIAG(present1Seen.load(std::memory_order_relaxed)?"  Present1 observed: YES":"  Present1 observed: NO");
+    DIAG(hudSeen.load(std::memory_order_relaxed)?"  HUD draw and original call completed: YES":"  HUD draw and original call completed: NO");
+    DIAG(forwardedSeen.load(std::memory_order_relaxed)?"  Successful original presentation: YES":"  Successful original presentation: NO");
+}
+bool activate_dxgi_hooks() noexcept{
+    if(activationAttempted)return drawAllowed.load(std::memory_order_acquire);
+    activationAttempted=true;
+    DIAG_CODE("Safe DXGI activation: queued method count",queuedHooks);
+    if(preparationFailed||!queuedHooks){
+        DIAG("Safe DXGI activation: preparation incomplete or no methods; skipped");
+        return false;
+    }
+    // A single MinHook activation pass, only after ALL probe objects are gone.
+    // On partial failure retain trampolines, do not retry/unhook live entries,
+    // and let any activated detours forward without drawing.
+    DIAG("Safe DXGI activation: MH_ApplyQueued begin");
+    const auto status=MH_ApplyQueued();
+    DIAG_CODE("Safe DXGI activation: MH_ApplyQueued returned (MinHook status)",status);
+    if(status!=MH_OK){DIAG("Safe DXGI activation: failed; any enabled detours forward only");return false;}
+    drawAllowed.store(true,std::memory_order_release);
+    DIAG("Safe DXGI activation: completed; HUD drawing enabled");
+    return true;
+}
+#endif
 void probe_dxgi_hooks() noexcept {
     // Retain every original FSR/renderer-discovery path. These small hidden
     // swapchains discover methods only; overlay drawing remains DX11-only.
@@ -244,7 +359,12 @@ void probe_dxgi_hooks() noexcept {
     DXGI_SWAP_CHAIN_DESC sd{}; sd.BufferCount=2; sd.BufferDesc.Width=64; sd.BufferDesc.Height=64; sd.BufferDesc.Format=DXGI_FORMAT_R8G8B8A8_UNORM; sd.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT; sd.OutputWindow=w; sd.SampleDesc.Count=1; sd.Windowed=TRUE; sd.SwapEffect=DXGI_SWAP_EFFECT_DISCARD;
     ComPtr<IDXGISwapChain> sc; ComPtr<ID3D11Device> d;
     DIAG("DX11 legacy probe: D3D11CreateDeviceAndSwapChain begin");
-    auto hr=D3D11CreateDeviceAndSwapChain(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,0,nullptr,0,D3D11_SDK_VERSION,&sd,&sc,&d,nullptr,nullptr);
+#if defined(METRO_SAFE_HOOK_STARTUP) && defined(METRO_RENDERER_TEST)
+    constexpr auto driver=D3D_DRIVER_TYPE_WARP;
+#else
+    constexpr auto driver=D3D_DRIVER_TYPE_HARDWARE;
+#endif
+    auto hr=D3D11CreateDeviceAndSwapChain(nullptr,driver,nullptr,0,nullptr,0,D3D11_SDK_VERSION,&sd,&sc,&d,nullptr,nullptr);
     DIAG_CODE("DX11 legacy probe: D3D11CreateDeviceAndSwapChain returned (HRESULT)",hr);
     if(SUCCEEDED(hr)){DIAG("DX11 legacy probe: chain hooks begin");hook_chain(sc.Get());DIAG("DX11 legacy probe: chain hooks returned");}
     DIAG("DX11 legacy probe: release swap chain begin");

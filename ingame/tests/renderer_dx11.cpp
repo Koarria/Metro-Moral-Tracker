@@ -165,16 +165,26 @@ int main() {
         d2.verify_frame(second.Get(),1500,true);
         assert(initCount==4);
         renderer_test_reset();
-        // A real later-created factory/chain must be discovered without using
-        // the three temporary graphics probes. The production hook callbacks,
-        // not renderer_test_draw, must invoke the overlay.
+        // Test the production hook path on real WARP swapchains.
+        // In safe mode create the chain BEFORE initialization, then discover
+        // methods via the real probe routine and verify deferred activation.
+#ifndef METRO_SAFE_HOOK_STARTUP
         assert(start_dxgi_hooks());
+#endif
         Window w3; Device d3;
         ComPtr<IDXGIFactory1> liveFactory;
         check(CreateDXGIFactory1(IID_PPV_ARGS(&liveFactory)),"Create live factory");
         auto later=d3.chain(w3.h,1280,720);
         expectedW=1280;expectedH=720;
         auto before=drawCount;
+#ifdef METRO_SAFE_HOOK_STARTUP
+        assert(start_dxgi_hooks());
+        probe_dxgi_hooks();
+        check(later->Present(0,0),"Present before queued activation");
+        assert(drawCount==before);
+        assert(activate_dxgi_hooks());
+        assert(activate_dxgi_hooks()); // second call must not patch again
+#endif
         check(later->Present(0,0),"Hooked legacy Present");
         assert(drawCount==before+1);
         renderer_test_reset();
@@ -191,7 +201,11 @@ int main() {
         check(flip->Present(0,0),"Hooked flip Present after resize");
         assert(drawCount==before+1);
         renderer_test_reset();
+#ifdef METRO_SAFE_HOOK_STARTUP
+        std::cout<<"Deferred probe-only batch activation; existing legacy chain + later flip Present1/Present + resize verified\n";
+#else
         std::cout<<"Live factory + legacy Present + flip Present1/Present + resize verified\n";
+#endif
         std::cout<<"DX11 WARP frames: intro->1440p menu, resize, same-size replacement, new device/window, hidden HUD, retry; pixel and render-target restoration verified\n";
         return 0;
     } catch(const std::exception& e) {
@@ -200,3 +214,4 @@ int main() {
         return 1;
     }
 }
+

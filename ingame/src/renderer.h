@@ -14,3 +14,9 @@ void renderer_report(RendererFrame frame,HRESULT hr);
 // Factory observation and the existing three fallback probes are independent.
 bool start_dxgi_hooks() noexcept;
 void probe_dxgi_hooks() noexcept;
+
+#ifdef METRO_SAFE_HOOK_STARTUP
+// Prepare all methods while probes run; activate exactly once after releasing them.
+bool activate_dxgi_hooks() noexcept;
+void report_dxgi_status() noexcept;
+#endif

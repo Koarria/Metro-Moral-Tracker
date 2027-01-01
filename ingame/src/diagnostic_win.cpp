@@ -88,7 +88,7 @@ void start(void* module) noexcept {
     }
     if(file==INVALID_HANDLE_VALUE)return;
     startTime=GetTickCount64();
-    log_locked("Metro Moral Tracker Ingame 1.1.4 Crash Diagnostic EN Test 1",false,0);
+    log_locked("Metro Moral Tracker Ingame 1.1.4 Crash Diagnostic EN Test 2",false,0);
     log_locked(fallback?"Report location: temporary folder":"Report location: game directory",false,0);
     log_locked("Privacy: fixed checkpoint labels, status codes, relative milliseconds and thread IDs only.",false,0);
     log_locked("DirectInput export reached; DLL attach completed. No logging performed inside DllMain.",false,0);
