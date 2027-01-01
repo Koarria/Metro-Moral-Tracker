@@ -17,6 +17,10 @@ struct SignatureResult {
     bool exact = false;
     std::uint64_t masked_hits = 0;
 };
+struct SectionRange {
+    std::uint32_t rva=0, size=0;
+    bool executable=false, writable=false;
+};
 struct Result {
     bool valid = false;
     std::string error;
@@ -30,6 +34,7 @@ struct Result {
     bool import_table_valid = false;
     bool candidates_limited = false;
     std::vector<std::string> imports;
+    std::vector<SectionRange> sections;
     std::vector<SignatureResult> signatures;
     std::vector<Candidate> candidates;
 };

@@ -2,7 +2,7 @@ name: Build Metro Last Light compatibility diagnostic
 
 on:
   push:
-    branches: ['test/epic-gog-diagnostic']
+    branches: ['test/epic-gog-diagnostic-v1.1.0']
 
 permissions:
   contents: read
@@ -27,13 +27,13 @@ jobs:
         run: cmake -S diagnostic -B diagnostic/build -A x64
       - name: Build Windows x64 Release
         run: cmake --build diagnostic/build --config Release --parallel 4
-      - name: Run static parser and Windows read-only file tests
+      - name: Run static parser, simulated runtime and Windows read-only tests
         run: ctest --test-dir diagnostic/build -C Release --output-on-failure --verbose
       - name: Verify executable version metadata
         shell: pwsh
         run: |
           $v = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path diagnostic/build/Release/MetroLL_Compatibility_Diagnostic.exe).Path)
-          if ($v.ProductVersion -cne "1.0.0" -or $v.OriginalFilename -cne "MetroLL_Compatibility_Diagnostic.exe" -or $v.IsDebug) {
+          if ($v.ProductVersion -cne "1.1.0" -or $v.OriginalFilename -cne "MetroLL_Compatibility_Diagnostic.exe" -or $v.IsDebug) {
             throw "Unexpected metadata"
           }
           $v | Format-List FileDescription,ProductVersion,OriginalFilename,IsDebug
@@ -46,13 +46,13 @@ jobs:
             "Source commit: $env:GITHUB_SHA"
             "Workflow run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
             "$(cmake --version | Select-Object -First 1)"
-            "Native Windows MSVC x64 Release, static C++ runtime, no external dependencies"
+            "Native Windows MSVC x64 Release, static C++ runtime, no external dependencies; read-only live diagnostic"
           ) | Set-Content -Encoding utf8 diagnostic/dist/BUILD-INFO.txt
       - name: Upload exact ZIP
         id: zip
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: diagnostic/dist/MetroLL_Compatibility_Diagnostic_v1.0.0.zip
+          path: diagnostic/dist/MetroLL_Compatibility_Diagnostic_v1.1.0.zip
           archive: false
           if-no-files-found: error
           retention-days: 30
@@ -61,7 +61,7 @@ jobs:
         env:
           ARTIFACT_DIGEST: ${{ steps.zip.outputs.artifact-digest }}
         run: |
-          $actual = (Get-FileHash diagnostic/dist/MetroLL_Compatibility_Diagnostic_v1.0.0.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $actual = (Get-FileHash diagnostic/dist/MetroLL_Compatibility_Diagnostic_v1.1.0.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -cne ($env:ARTIFACT_DIGEST -replace '^sha256:', '').ToLowerInvariant()) { throw "Artifact hash mismatch" }
           Write-Host "Verified uploaded exact ZIP SHA-256: $actual"
       - name: Upload evidence separately

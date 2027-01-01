@@ -24,9 +24,9 @@ struct Hash {
 }
 Bytes read_game_file(const std::wstring& path) {
     // Existing file, read access only; no executable mapping or loading.
-    File f{CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+    File f{CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,
                       FILE_ATTRIBUTE_NORMAL|FILE_FLAG_SEQUENTIAL_SCAN,nullptr)};
-    if (f.value==INVALID_HANDLE_VALUE) throw std::runtime_error("Cannot open the selected file. Close the game and check that the file is readable.");
+    if (f.value==INVALID_HANDLE_VALUE) throw std::runtime_error("Cannot open the game executable for read-only inspection. Check that the game is still running and the file is readable.");
     LARGE_INTEGER size{};
     if (!GetFileSizeEx(f.value,&size) || size.QuadPart<=0 ||
         static_cast<unsigned long long>(size.QuadPart)>max_file_size)

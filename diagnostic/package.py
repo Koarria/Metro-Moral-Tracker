@@ -7,7 +7,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parent
 BIN = ROOT / "build" / "Release" / "MetroLL_Compatibility_Diagnostic.exe"
 OUT = ROOT / "dist"
-NAME = "MetroLL_Compatibility_Diagnostic_v1.0.0.zip"
+NAME = "MetroLL_Compatibility_Diagnostic_v1.1.0.zip"
 
 
 def check(ok, why):
@@ -25,10 +25,13 @@ def main():
     check(not (struct.unpack_from("<H", data, pe+22)[0] & 0x2000), "Expected executable, not DLL")
     check(struct.unpack_from("<H", data, opt+68)[0] == 2, "Expected Windows GUI subsystem")
     check(struct.unpack_from("<H", data, opt+70)[0] & 0x4160 == 0x4160, "Missing CFG, ASLR or NX")
-    for marker in (b"GetOpenFileNameW\0", b"GetSaveFileNameW\0", b"BCryptHashData\0", b"CreateFileW\0"):
+    for marker in (b"GetSaveFileNameW\0", b"BCryptHashData\0", b"CreateFileW\0",
+                   b"ReadProcessMemory\0", b"OpenProcess\0", b"VirtualQueryEx\0",
+                   b"CreateToolhelp32Snapshot\0", b"QueryFullProcessImageNameW\0"):
         check(marker in data, f"Expected API missing: {marker!r}")
-    for marker in (b"ReadProcessMemory\0", b"WriteProcessMemory\0", b"CreateRemoteThread\0",
-                   b"OpenProcess\0", b"WinHttpOpen\0", b"InternetOpenW\0", b"WSAStartup\0"):
+    for marker in (b"WriteProcessMemory\0", b"CreateRemoteThread\0", b"CreateRemoteThreadEx\0",
+                   b"VirtualAllocEx\0", b"VirtualProtectEx\0", b"AdjustTokenPrivileges\0",
+                   b"WinHttpOpen\0", b"InternetOpenW\0", b"WSAStartup\0"):
         check(marker not in data, f"Unexpected API marker: {marker!r}")
     OUT.mkdir(exist_ok=True)
     target = OUT / NAME
@@ -41,7 +44,7 @@ def main():
               and z.testzip() is None, "ZIP verification failed")
     report = [
         "Verified Windows x64 GUI executable; CFG, ASLR, high entropy and NX present.",
-        "Checked expected file-dialog and hashing APIs, and absence of listed process-memory/network API markers.",
+        "Checked expected query/read-only process and file APIs; no listed memory-write, remote-execution, privilege elevation or network API markers.",
         "Verified ZIP contains only diagnostic executable and short English guide.",
         f"{hashlib.sha256(data).hexdigest()}  {BIN.name}",
         f"{hashlib.sha256(target.read_bytes()).hexdigest()}  {NAME}",

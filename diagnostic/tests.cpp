@@ -63,7 +63,7 @@ int main(){
         check(r.candidates[1].target==0x3200&&r.candidates[1].hits==1,"second group");
         check(std::none_of(r.signatures.begin(),r.signatures.end(),[](auto& s){return s.exact;}),"shifted signatures not exact");
         const auto txt=report(shifted.b,std::string(64,'a'),r);
-        check(txt.find("Target 0x3100")!=std::string::npos&&txt.find("NOT been tested at runtime")!=std::string::npos,"useful cautious report");
+        check(txt.find("Target 0x3100")!=std::string::npos&&txt.find("does not establish runtime compatibility")!=std::string::npos,"useful cautious report");
         // Negative signed displacement, .data earlier than .text.
         Fixture negative(0x1000,0x3000);
         put32(negative.b,tab+12,0x4000);put32(negative.b,opt+56,0x5000);

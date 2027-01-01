@@ -97,6 +97,7 @@ Image parse(const Bytes& b, Result& r) {
                 throw std::runtime_error("Overlapping file sections.");
         }
         if (name==".text") { r.text_rva=s.va; r.text_size=s.vs; r.text_raw_size=s.size; }
+        r.sections.push_back({s.va, s.vs ? s.vs : s.size, s.exec(), s.writable()});
         img.sections.push_back(std::move(s));
     }
     return img;
@@ -151,7 +152,7 @@ void scan(const Image& img, Result& r) {
         bool exact=at && ref_section && ref_section->exec() && std::equal(sig.second.begin(),sig.second.end(),img.data.begin()+static_cast<std::ptrdiff_t>(*at));
         r.signatures.push_back({static_cast<std::uint32_t>(sig.first),exact,0});
         Bytes pattern(sig.second.begin(),sig.second.end());
-        std::fill(pattern.begin()+3,pattern.begin()+7,0);
+        std::fill(pattern.begin()+3,pattern.begin()+7,std::uint8_t{0});
         auto it=std::find_if(patterns.begin(),patterns.end(),[&](const Pattern& p){return p.bytes==pattern;});
         if (it==patterns.end()) { forms.push_back(patterns.size()); patterns.push_back({std::move(pattern),0}); }
         else forms.push_back(static_cast<std::size_t>(it-patterns.begin()));
@@ -212,8 +213,8 @@ std::string report(const Bytes& data,const std::string& sha256,const Result& r) 
     const bool steam=sha256==game_identity::expected_hash;
     const bool requested=sha256==requester_hash;
     std::ostringstream s;
-    s << "Metro: Last Light Redux - Compatibility diagnostic v1.0.0\n"
-      << "Read-only on-disk analysis; no game execution or process-memory access.\n"
+    s << "Metro: Last Light Redux - Compatibility diagnostic v1.1.0\n"
+      << "Read-only on-disk analysis (runtime results follow separately).\n"
       << "This report contains no installation path, account data, save data or executable bytes.\n\n"
       << "File size (bytes): " << data.size() << "\nSHA-256: " << sha256 << "\n"
       << "Matches tested Steam executable: " << (steam?"YES":"NO") << "\n"
@@ -240,7 +241,7 @@ std::string report(const Bytes& data,const std::string& sha256,const Result& r) 
     }
     s << "Exact reference signatures: " << exact << "/" << r.signatures.size() << "\n"
       << "Candidate root RVAs (writable non-executable targets only; static matches are not proof):\n";
-    if (r.candidates.empty()) s << "  No candidate found. Further analysis is needed.\n";
+    if (r.candidates.empty()) s << "  No on-disk candidate found. Code may only be available in the running game.\n";
     for (std::size_t i=0;i<std::min(r.candidates.size(),max_report_targets);++i) {
         const auto& c=r.candidates[i];
         s << "  Target " << hex(c.target) << ": hits=" << c.hits << ", distinct pattern shapes=" << form_count(c.forms) << ", code RVAs=";
@@ -248,14 +249,13 @@ std::string report(const Bytes& data,const std::string& sha256,const Result& r) 
         s << "\n";
     }
     if (r.candidates.size()>max_report_targets || r.candidates_limited) s << "  Candidate list bounded; additional candidates omitted.\n";
-    s << "\nAssessment: ";
+    s << "\nOn-disk assessment: ";
     if (steam) s << "Known Steam build.";
     else if (exact==r.signatures.size() && r.reference_root_writable && r.text_rva==textRva && r.text_size==textSize)
         s << "Reference code locations match, but full runtime layout and behavior remain unverified.";
     else if (!r.candidates.empty()) s << "Potential alternate root location(s); the developer must investigate.";
     else s << "No reliable static reference match; further analysis is needed.";
-    s << "\nThe player, moral ledger, chapter detection and graphics hooks have NOT been tested at runtime.\n"
-      << "Please send only this text report to the mod developer.\n";
+    s << "\nThe on-disk scan alone does not establish runtime compatibility.\n";
     return s.str();
 }
 }
