@@ -49,8 +49,8 @@ static bool sample(uintptr_t base,Sample& s){
  return path==s.path&&pointer(base+0xFBD820)==s.root&&pointer(s.root+0x130)==s.level&&pointer(s.root+0x38)==mgr&&pointer(mgr)==vt&&pointer(vt+0x6e0)==getter&&accessor(getter,mgr,base+textRva,base+textRva+textSize)==s.player;
 }
 void tracker_run(){try{
- TrackerView v;if(!game_identity::current_process_supported()){v.status="Unsupported EXE or hash read failed";publish(v);return;}auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));bool gate=false;std::optional<Sample> pending,last;
- for(;;){if(!gate)for(auto& sig:signatures){std::vector<unsigned char> b(sig.second.size());if(read(base+sig.first,b.data(),b.size())&&b==sig.second){gate=true;break;}}
+ TrackerView v;auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));bool gate=false;std::optional<Sample> pending,last;
+ for(;;){if(!gate)gate=game_identity::live_reference_available();
  Sample s;if(!gate||!sample(base,s)){pending.reset();last.reset();v=TrackerView{};v.status=gate?"Waiting for stable campaign data":"Waiting for level code";publish(v);}
  else if(!pending||!(*pending==s)){pending=s;if(!last||last->path!=s.path||last->player!=s.player||last->root!=s.root||last->level!=s.level){last.reset();v=TrackerView{};v.status="Confirming campaign data";publish(v);}}
  else {if(!last||!(*last==s)){TrackerView next;next.valid=true;next.records=s.records;next.status="Live";next.chapter=s.chapter;next.count=static_cast<int>(s.records.size());for(auto& r:s.records){next.total+=r.first;if(r.first>0)next.positive+=r.first;else next.negative-=r.first;}

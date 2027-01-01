@@ -1,9 +1,10 @@
 #pragma once
 #include <string_view>
+#include <array>
+#include <algorithm>
+#include "layout.h"
 
 namespace game_identity {
-inline constexpr std::string_view expected_hash =
-    "8b16746b2786ea3de533c8aec6fddb96de72633ef0b4234f6eb0eed1509adb31";
 inline bool supported_name(std::wstring_view path) noexcept {
     const auto slash=path.find_last_of(L"\\/");
     if(slash!=std::wstring_view::npos) path.remove_prefix(slash+1);
@@ -16,9 +17,16 @@ inline bool supported_name(std::wstring_view path) noexcept {
     }
     return true;
 }
-inline bool authorized(std::wstring_view path,std::string_view digest) noexcept {
-    return supported_name(path)&&digest==expected_hash;
+// The existing runtime reference check is independent of the file on disk.
+template<class Read> bool matches_live_reference(Read&& read) {
+    for(const auto& sig:signatures){
+        std::array<unsigned char,32> bytes{};
+        if(sig.second.empty()||sig.second.size()>bytes.size())continue;
+        if(read(sig.first,bytes.data(),sig.second.size())&&
+           std::equal(sig.second.begin(),sig.second.end(),bytes.begin()))return true;
+    }
+    return false;
 }
 bool process_name_supported() noexcept;
-bool current_process_supported() noexcept;
+bool live_reference_available() noexcept;
 }

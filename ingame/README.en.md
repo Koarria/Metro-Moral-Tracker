@@ -1,4 +1,6 @@
-# Metro Moral Tracker – In-game HUD 1.1.4
+# Metro Moral Tracker – In-game HUD 1.1.4 Universal Test 1
+
+**Separate experimental build:** No executable file hash, storefront, PE-header or fixed version checks. The metro.exe name guard remains for accidental installation into another application. Before starting HUD hooks, a background worker waits up to five minutes for at least one of the seven existing live-code references. Pointer, chapter, ledger and stability checks are unchanged. This is not an automatic offset finder. Steam/Epic have matching diagnostic results; GOG and actual gameplay with this candidate remain untested.
 
 **New in 1.1.4:** Control Flow Guard, pinned library commits and two-build DLL comparison. Separate startup and DXGI discovery as in the Exodus mod, retaining the DX11 HUD and all three existing FSR discovery paths. The M02 gameplay test, including repeated graphics settings changes, was successful. The regular CI build checks these security properties and identical DLL output from two independent build directories before publication.
 
@@ -11,7 +13,7 @@ A standalone English in-game HUD for the main campaign of **Metro: Last Light Re
 ## Installation
 
 1. Close the game.
-2. Download and extract `Metro_Moral_Tracker_Ingame_EN.zip` from the [separate in-game v1.1.4 release](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.4).
+2. Download and extract `Metro_Moral_Tracker_Ingame_Universal_EN_Test1.zip` from the separate GitHub Actions test artifact.
 3. Copy `dinput8.dll` and `MetroMoralTracker.ini` into the game directory, next to `metro.exe`. Do not overwrite another mod's dinput8.dll. Back up your previous tracker DLL before replacing it.
 4. Keep your existing personalized tracker INI if you have one. A missing INI will be created with default settings when possible.
 5. Launch Metro and load a main campaign save.
@@ -55,9 +57,7 @@ Position=TopLeft
 
 ## Compatibility and accuracy
 
-Supported game: verified Steam x64 build of Metro: Last Light Redux, main campaign, DirectX 11. Supported `metro.exe` SHA-256:
-`8b16746b2786ea3de533c8aec6fddb96de72633ef0b4234f6eb0eed1509adb31`.
-Other builds (including GOG), DLCs and DX12 rendering are unverified. On an unknown executable name or hash, HUD hooks and memory reads remain inactive; DirectInput still forwards normally.
+Test targets: Steam, Epic and GOG editions of Metro: Last Light Redux (Windows x64, main campaign, DirectX 11). The diagnostic reports for Steam and Epic confirm compatible live references and structures; GOG is unverified. Compatible runtime addresses are still required. If no live reference matches, HUD hooks and moral data reads remain inactive while DirectInput forwards normally. If the five-minute startup wait expires, close and restart the game. Do not copy this DLL into other games. Original non-Redux Last Light and DX12 rendering are not supported.
 
 The 110-point threshold and 202 positive catalog points refer to the verified build. The forecast is an optimistic upper bound, **not a guarantee**: already missed opportunities in the current chapter may still be included, not every trigger has been individually confirmed, and future negative events can lower the final score. Provisional associations are explicitly marked. The tracker does not reveal objectives in future chapters. Unknown or inconsistent data do not produce a fabricated forecast.
 
@@ -67,6 +67,6 @@ Source and QA: https://github.com/Koarria/Metro-Moral-Tracker/tree/main/ingame (
 
 ## Build from source
 
-On Windows x64, install MSVC C++ desktop development tools, CMake and Git. From the `ingame` directory run `Build.bat EN` (Visual Studio 2026), which builds and tests the English DLL in `build-en\Release\`. The M02 GitHub Actions workflow builds and tests both HUD languages separately and creates ZIP artifacts with SHA-256 checksums; it does not publish a release or rebuild the external EXEs.
+On Windows x64, install MSVC C++ desktop development tools, CMake and Git. From the `ingame` directory run `Build.bat EN` (Visual Studio 2026), which builds and tests the English DLL in `build-en\Release\`. The separate Universal test GitHub Actions workflow builds and tests both HUD languages separately and creates ZIP artifacts with SHA-256 checksums; it does not publish a release or rebuild the external EXEs.
 
-Third-party component licenses: Inter (SIL OFL 1.1), Dear ImGui v1.91.9b (MIT), MinHook v1.3.4 (BSD with third-party notices). Their license texts are included in the archive. This is an unofficial fan-made mod and is not affiliated with the game developer or publisher.
+Third-party component licenses: Inter (SIL OFL 1.1), Dear ImGui v1.91.9b (MIT), MinHook v1.3.4 (BSD with third-party notices). The two-file test ZIP includes all license texts as INI comments. This is an unofficial fan-made mod and is not affiliated with the game developer or publisher.

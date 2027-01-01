@@ -16,13 +16,21 @@ static std::string utf16(std::string_view s,bool little){
     return result;
 }
 int main(int argc,char** argv){
-    assert(argc==2);
+    assert(argc==2||(argc==3&&std::string_view(argv[2])=="--packaged"));
     std::ifstream input(argv[1],std::ios::binary);
     assert(input.is_open());
     std::string sample((std::istreambuf_iterator<char>(input)),{});
     // Accommodate Git checkout converting LF to CRLF.
     std::string normalized;for(char c:sample)if(c!='\r')normalized+=c;
-    assert(normalized==defaultIni);
+    if(argc==3){
+        assert(sample.size()<=16384);
+        assert(normalized.compare(0,std::string_view(defaultIni).size(),defaultIni)==0);
+        const auto result=parse_ini(sample);
+        assert(result.foundSection&&result.foundPosition&&!result.invalidHints&&
+               !result.invalidHud&&!result.invalidPosition&&!result.conflict);
+        assert(result.keys.hints==0x78&&result.keys.hud==0x79&&
+               result.position==HudPosition::topLeft);
+    }else assert(normalized==defaultIni);
     expect(defaultIni,0x78,0x79);assert(parse_ini(defaultIni).foundSection);
     expect("",0x78,0x79);
     expect("[Nothing]\nToggleHints=F8\nToggleHUD=F11",0x78,0x79);

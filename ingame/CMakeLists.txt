@@ -22,7 +22,7 @@ target_include_directories(dinput8 PRIVATE ${imgui_SOURCE_DIR} ${imgui_SOURCE_DI
 target_compile_features(dinput8 PRIVATE cxx_std_17)
 target_compile_definitions(dinput8 PRIVATE NOMINMAX)
 target_compile_options(dinput8 PRIVATE /W4 /EHsc /utf-8)
-target_link_libraries(dinput8 PRIVATE minhook d3d11 d3d12 dxgi user32 bcrypt)
+target_link_libraries(dinput8 PRIVATE minhook d3d11 d3d12 dxgi user32)
 target_link_options(dinput8 PRIVATE "$<$<CONFIG:Release>:/Brepro>")
 include(CTest)
 add_executable(event_tests tests/events.cpp)
@@ -73,18 +73,17 @@ add_test(NAME renderer_dx11_tests COMMAND renderer_dx11_tests)
 set_tests_properties(renderer_dx11_tests PROPERTIES TIMEOUT 90)
 
 # Test rejection of unknown host executables, including the correct file name
-# with the wrong SHA-256, using the exact production validation function.
-foreach(target game_identity_tests game_identity_wrong_hash_tests)
+# with no matching live reference, using the exact production validation function.
+foreach(target game_identity_tests game_identity_wrong_reference_tests)
   add_executable(${target} tests/game_identity.cpp src/game_identity_win.cpp)
   target_include_directories(${target} PRIVATE src)
   target_compile_features(${target} PRIVATE cxx_std_17)
   target_compile_options(${target} PRIVATE /utf-8 /UNDEBUG /EHsc)
-  target_link_libraries(${target} PRIVATE bcrypt)
   add_test(NAME ${target} COMMAND ${target})
 endforeach()
-set_target_properties(game_identity_wrong_hash_tests PROPERTIES
-  OUTPUT_NAME metro RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/wrong-hash")
-target_compile_definitions(game_identity_wrong_hash_tests PRIVATE EXPECT_METRO_NAME=1)
+set_target_properties(game_identity_wrong_reference_tests PROPERTIES
+  OUTPUT_NAME metro RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/wrong-reference")
+target_compile_definitions(game_identity_wrong_reference_tests PRIVATE EXPECT_METRO_NAME=1)
 
 # Load the actual packaged proxy in an unrelated executable. It must forward
 # correctly and remain unloadable (no pinned module or background worker).

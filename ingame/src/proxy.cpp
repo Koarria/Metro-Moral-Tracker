@@ -15,9 +15,16 @@ static HMODULE self=nullptr;
 
 static DWORD WINAPI tracker_thread(void*) { tracker_run(); return 0; }
 static DWORD WINAPI runtime_thread(void*) {
-    // Fail closed on unsupported builds: no graphics hooks, settings, or
-    // game-memory reads before the supported executable is verified.
-    if(!game_identity::current_process_supported())return 0;
+    // The disk EXE may have different storefront packaging. Only wait for
+    // the same live code reference that already guards the tracker. This is
+    // on a background worker; the system DirectInput call is never delayed.
+    // Retry while the game initializes; never start hooks after a failed check.
+    constexpr ULONGLONG waitLimitMs=300000;
+    const auto start=GetTickCount64();
+    while(!game_identity::live_reference_available()){
+        if(GetTickCount64()-start>=waitLimitMs)return 0;
+        Sleep(500);
+    }
     try {
         renderer_configure(load_settings(self));
         start_dxgi_hooks();

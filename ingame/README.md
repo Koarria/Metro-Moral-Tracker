@@ -1,4 +1,6 @@
-# Metro Moral Tracker – Ingame-Mod 1.1.4
+# Metro Moral Tracker – Ingame-Mod 1.1.4 Universal Test 1
+
+**Separater Testbuild:** Keine EXE-Dateihash-, Storefront-, PE-Header- oder Versionsprüfung mehr. Der Name metro.exe bleibt als Schutz bei versehentlicher Installation in einer anderen Anwendung. Vor der HUD-Initialisierung wartet der Hintergrundworker bis zu fünf Minuten auf mindestens eine der sieben bereits vorhandenen Referenzen im laufenden Spiel. Die bisherigen Zeiger-, Kapitel-, Ledger- und Stabilitätsprüfungen bleiben unverändert. Kein automatischer Offset-Finder; Steam/Epic sind per Diagnose kompatibel, GOG und das tatsächliche HUD dieses Testbuilds sind noch ungetestet.
 
 **Neu in 1.1.4:** Control Flow Guard, feste Bibliotheksversionen per Commit und Vergleich zweier DLL-Builds. Getrennte Initialisierung und DXGI-Erkennung wie bei Exodus, mit unverändertem DX11-HUD und allen bisherigen FSR-Erkennungspfaden. Der praktische M02-Spieltest einschließlich mehrfacher Grafikeinstellungswechsel war erfolgreich. Der reguläre CI-Build prüft diese Sicherheitsmerkmale und die Übereinstimmung der DLLs aus zwei unabhängigen Build-Verzeichnissen vor jeder Veröffentlichung.
 
@@ -11,7 +13,7 @@ Eigenständiges deutsches HUD für die Hauptkampagne von **Metro: Last Light Red
 ## Installation
 
 1. Spiel beenden.
-2. `Metro_Moral_Tracker_Ingame_DE.zip` aus dem [separaten Ingame-Release v1.1.4](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/ingame-v1.1.4) herunterladen und entpacken.
+2. `Metro_Moral_Tracker_Ingame_Universal_DE_Test1.zip` als separates GitHub-Actions-Testartefakt (Universal DE Test1) herunterladen und entpacken.
 3. `dinput8.dll` und `MetroMoralTracker.ini` neben `metro.exe` in den Spielordner kopieren. Eine zuvor installierte, eigene Tracker-DLL kann ersetzt werden (vorher sichern). **Eine fremde dinput8.dll nicht überschreiben**: andere Mods, die denselben DLL-Namen verwenden, sind nicht auf Kompatibilität geprüft.
 4. Nur eine Sprachvariante installieren. Beide ZIPs verwenden dieselben Dateinamen. Für einen Sprachwechsel bei geschlossenem Spiel nur die eigene Tracker-DLL ersetzen. Eine bereits konfigurierte INI behalten. Fehlt sie, wird sie beim Spielstart nach Möglichkeit mit Standardwerten angelegt.
 5. Metro starten und einen Spielstand laden.
@@ -52,9 +54,7 @@ Position=TopLeft
 
 ## Kompatibilität und Genauigkeit
 
-Unterstützt: der geprüfte Steam-x64-Build von Metro: Last Light Redux, Hauptkampagne, DirectX 11, SHA-256 der `metro.exe`:
-`8b16746b2786ea3de533c8aec6fddb96de72633ef0b4234f6eb0eed1509adb31`.
-Andere Builds (einschließlich GOG), DLCs und DX12-Darstellung sind nicht verifiziert; das HUD benötigt DX11. Bei einem unbekannten EXE-Namen oder -Hash bleiben HUD-Hooks und Speicherlesung inaktiv; DirectInput wird trotzdem weitergeleitet.
+Testziel: Steam, Epic und GOG von Metro: Last Light Redux (Windows x64, Hauptkampagne, DirectX 11). Die Referenzen und Datenstrukturen wurden auf Steam und Epic per Diagnose bestätigt; GOG ist noch ungetestet. Diese DLL benötigt weiterhin kompatible Laufzeitadressen. Bei fehlender Laufzeitreferenz bleiben HUD-Hooks und Moralpunktlesung inaktiv; DirectInput wird trotzdem weitergeleitet. Ist nach fünf Minuten kein passender Code erreichbar, das Spiel schließen und neu starten. Nicht in andere Spiele kopieren. Keine Unterstützung für das ursprüngliche Last Light ohne Redux oder für DX12.
 
 Die Schwelle 110 und die 202 positiven Katalogpunkte sind auf den verifizierten Build bezogen. Die Prognose ist eine optimistische Obergrenze, **keine Garantie**: bereits verpasste Möglichkeiten im laufenden Kapitel können enthalten sein, nicht alle Katalogauslöser sind einzeln bestätigt, zukünftige Minusereignisse können die Prognose senken. Hinweise auf spätere Kapitel werden nicht aufgedeckt. Bei inkonsistenten oder unbekannten Daten wird keine falsche Prognose angezeigt.
 
@@ -65,8 +65,8 @@ Quellen und Zuordnungsgrenzen: [QUELLEN_UND_QA.md](QUELLEN_UND_QA.md) (Achtung S
 ## Lokaler Build
 
 Windows MSVC x64 (VS Community 2026, C++-Desktopentwicklung), CMake, Git und Internet zum Abruf der gepinnten Bibliotheken erforderlich.
-Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt zehn Testprogramme aus, einschließlich echter DX11-WARP-Renderpuffer und Tests für Swap-Chain-Wechsel/erneute Initialisierung. Der M02-Testworkflow auf GitHub Actions baut und testet nur beide HUD-Sprachvarianten und erzeugt ZIP-Artefakte samt SHA-256-Prüfsummen. Er veröffentlicht kein Release.
+Im Verzeichnis `ingame` `Build.bat` (Deutsch) oder `Build.bat EN` (Englisch) starten. Die DLL und INI liegen anschließend unter `build\Release\` (DE) bzw. `build-en\Release\` (EN). CTest führt zehn Testprogramme aus, einschließlich echter DX11-WARP-Renderpuffer und Tests für Swap-Chain-Wechsel/erneute Initialisierung. Der separate Universal-Testworkflow auf GitHub Actions baut und testet beide HUD-Sprachvarianten und erzeugt ZIP-Artefakte samt SHA-256-Prüfsummen. Er veröffentlicht kein Release.
 
 Die M08-Entwicklungsversion wurde im Spiel einschließlich Moralpunktabgleich, Checkpoint-Neuladen, Kapitelwechsel, beiden Hotkeys, linker/rechter Ausrichtung und FOV-Mod bestätigt. Die Release-Bereinigung entfernt nur die Diagnose-Logging-Pfade; native Windows-Builds werden durch CI gebaut, der praktische Test der finalen DLL ist davon getrennt.
 
-Die Font-Binärdaten sind eingebettet (Inter unter SIL OFL 1.1); Dear ImGui v1.91.9b und MinHook v1.3.4 behalten ihre MIT- bzw. BSD-Lizenz. Die ZIP enthält alle drei Lizenztexte. Quellcode-Nutzungsbedingungen wie im Hauptrepository. Inoffizielle Fan-Mod, nicht mit dem Entwickler oder Publisher verbunden.
+Die Font-Binärdaten sind eingebettet (Inter unter SIL OFL 1.1); Dear ImGui v1.91.9b und MinHook v1.3.4 behalten ihre MIT- bzw. BSD-Lizenz. Die Test-ZIP enthält nur DLL und INI; alle drei Lizenztexte sind als INI-Kommentare beigefügt. Quellcode-Nutzungsbedingungen wie im Hauptrepository. Inoffizielle Fan-Mod, nicht mit dem Entwickler oder Publisher verbunden.
