@@ -18,5 +18,7 @@ void probe_dxgi_hooks() noexcept;
 #ifdef METRO_SAFE_HOOK_STARTUP
 // Prepare all methods while probes run; activate exactly once after releasing them.
 bool activate_dxgi_hooks() noexcept;
+#ifdef METRO_CRASH_DIAGNOSTIC
 void report_dxgi_status() noexcept;
+#endif
 #endif

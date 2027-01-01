@@ -16,7 +16,9 @@ using Microsoft::WRL::ComPtr;
 namespace {
 #ifdef METRO_SAFE_HOOK_STARTUP
 std::atomic<bool> drawAllowed{false};
+#ifdef METRO_CRASH_DIAGNOSTIC
 std::atomic<bool> presentSeen{false}, present1Seen{false}, hudSeen{false}, forwardedSeen{false};
+#endif
 unsigned queuedHooks=0; // only the startup worker accesses these
 bool activationAttempted=false;
 bool preparationFailed=false;
@@ -32,13 +34,17 @@ void hook_result(const char* name,const char* phase,MH_STATUS status) noexcept {
     std::snprintf(message,sizeof(message),"Hook %s: %s (MinHook status)",name,phase);
     diagnostic::result(message,static_cast<std::uint32_t>(status));
 }
-#endif
 template<class Call> HRESULT traced_hr([[maybe_unused]] const char* begin,[[maybe_unused]] const char* end,Call&& call){
     DIAG(begin);
     const auto hr=call();
     DIAG_CODE(end,hr);
     return hr;
 }
+#else
+// Discard checkpoint string arguments at preprocessing time, not merely
+// by relying on optimization of an unused function argument.
+#define traced_hr(begin,end,call) ((call)())
+#endif
 // Each distinct runtime implementation gets its own correctly typed
 // trampoline. A later real swap chain may differ from every probe chain.
 template<class Fn,std::size_t N=8> struct Hooks {
@@ -73,7 +79,9 @@ template<class Fn,std::size_t N=8> struct Hooks {
                     protection==PAGE_EXECUTE_READWRITE||protection==PAGE_EXECUTE_WRITECOPY;
                 if(!queried||region.State!=MEM_COMMIT||region.Type!=MEM_IMAGE||
                    !executable||(region.Protect&PAGE_GUARD)){
+#ifdef METRO_CRASH_DIAGNOSTIC
                     hook_event(name,"target is not committed executable image memory; skipped");
+#endif
                     return false;
                 }
                 HMODULE owner=nullptr;
@@ -81,13 +89,17 @@ template<class Fn,std::size_t N=8> struct Hooks {
                 // of a prepared hook, even after its probe device is released.
                 if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
                                        reinterpret_cast<LPCWSTR>(target),&owner)){
+#ifdef METRO_CRASH_DIAGNOSTIC
                     hook_event(name,"target module lookup failed; skipped");
+#endif
                     return false;
                 }
+#ifdef METRO_CRASH_DIAGNOSTIC
                 const char* ownerLabel=owner&&owner==GetModuleHandleW(L"dxgi.dll")?"target module: DXGI":
                     owner&&owner==GetModuleHandleW(L"d3d11.dll")?"target module: D3D11":
                     owner&&owner==GetModuleHandleW(L"d3d12.dll")?"target module: D3D12":"target module: other image";
                 hook_event(name,ownerLabel);
+#endif
 #endif
 #ifdef METRO_CRASH_DIAGNOSTIC
                 if(trace)hook_event(name,"MH_CreateHook begin");
@@ -104,15 +116,21 @@ template<class Fn,std::size_t N=8> struct Hooks {
                 }
                 original[i].store(reinterpret_cast<Fn>(trampoline),std::memory_order_release);
 #ifdef METRO_SAFE_HOOK_STARTUP
+#ifdef METRO_CRASH_DIAGNOSTIC
                 if(trace)hook_event(name,"MH_QueueEnableHook begin");
+#endif
                 status=MH_QueueEnableHook(target);
+#ifdef METRO_CRASH_DIAGNOSTIC
                 if(trace)hook_result(name,"MH_QueueEnableHook returned",status);
+#endif
                 if(status==MH_OK){targets[i]=target;++queuedHooks;return true;}
                 // Nothing has been activated yet. Do not retry or apply an
                 // uncertain queue; fail closed and keep the game running.
                 targets[i]=target;
                 preparationFailed=true;
+#ifdef METRO_CRASH_DIAGNOSTIC
                 hook_event(name,"queue failed; activation will be skipped");
+#endif
                 return false;
 #else
 #ifdef METRO_CRASH_DIAGNOSTIC
@@ -182,7 +200,7 @@ template<std::size_t I> HRESULT STDMETHODCALLTYPE present_hook(IDXGISwapChain* s
 #endif
     if(in_present)return original(sc,sync,flags);
     PresentGuard guard;
-#ifdef METRO_SAFE_HOOK_STARTUP
+#if defined(METRO_SAFE_HOOK_STARTUP) && defined(METRO_CRASH_DIAGNOSTIC)
     presentSeen.store(true,std::memory_order_relaxed);
 #endif
     DIAG_FIRST("Present hook entered (first non-recursive call)");
@@ -193,7 +211,7 @@ template<std::size_t I> HRESULT STDMETHODCALLTYPE present_hook(IDXGISwapChain* s
     if(frame.drawn){DIAG_FIRST("Present: first HUD draw completed; original Present about to run");}
     DIAG_FIRST("Present: original call begin");
     const auto hr=original(sc,sync,flags);
-#ifdef METRO_SAFE_HOOK_STARTUP
+#if defined(METRO_SAFE_HOOK_STARTUP) && defined(METRO_CRASH_DIAGNOSTIC)
     if(frame.drawn)hudSeen.store(true,std::memory_order_relaxed);
     if(SUCCEEDED(hr))forwardedSeen.store(true,std::memory_order_relaxed);
 #endif
@@ -209,7 +227,7 @@ template<std::size_t I> HRESULT STDMETHODCALLTYPE present1_hook(IDXGISwapChain1*
 #endif
     if(in_present)return original(sc,sync,flags,p);
     PresentGuard guard;
-#ifdef METRO_SAFE_HOOK_STARTUP
+#if defined(METRO_SAFE_HOOK_STARTUP) && defined(METRO_CRASH_DIAGNOSTIC)
     present1Seen.store(true,std::memory_order_relaxed);
 #endif
     DIAG_FIRST("Present1 hook entered (first non-recursive call)");
@@ -220,7 +238,7 @@ template<std::size_t I> HRESULT STDMETHODCALLTYPE present1_hook(IDXGISwapChain1*
     if(frame.drawn){DIAG_FIRST("Present1: first HUD draw completed; original Present1 about to run");}
     DIAG_FIRST("Present1: original call begin");
     const auto hr=original(sc,sync,flags,p);
-#ifdef METRO_SAFE_HOOK_STARTUP
+#if defined(METRO_SAFE_HOOK_STARTUP) && defined(METRO_CRASH_DIAGNOSTIC)
     if(frame.drawn)hudSeen.store(true,std::memory_order_relaxed);
     if(SUCCEEDED(hr))forwardedSeen.store(true,std::memory_order_relaxed);
 #endif
@@ -320,6 +338,7 @@ bool start_dxgi_hooks() noexcept{
     }catch(...){DIAG("DXGI initialization: C++ exception caught");return false;}
 }
 #ifdef METRO_SAFE_HOOK_STARTUP
+#ifdef METRO_CRASH_DIAGNOSTIC
 void report_dxgi_status() noexcept{
     DIAG("Safe DXGI status snapshot:");
     DIAG(presentSeen.load(std::memory_order_relaxed)?"  Present observed: YES":"  Present observed: NO");
@@ -327,6 +346,7 @@ void report_dxgi_status() noexcept{
     DIAG(hudSeen.load(std::memory_order_relaxed)?"  HUD draw and original call completed: YES":"  HUD draw and original call completed: NO");
     DIAG(forwardedSeen.load(std::memory_order_relaxed)?"  Successful original presentation: YES":"  Successful original presentation: NO");
 }
+#endif
 bool activate_dxgi_hooks() noexcept{
     if(activationAttempted)return drawAllowed.load(std::memory_order_acquire);
     activationAttempted=true;
