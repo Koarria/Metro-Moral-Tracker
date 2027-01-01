@@ -11,6 +11,7 @@
 #include <string>
 #include "layout.h"
 #include "tracker.h"
+#include "diagnostic.h"
 static std::mutex mx;
 static TrackerView view;
 TrackerView tracker_view(){ std::lock_guard<std::mutex> l(mx); return view; }
@@ -37,13 +38,16 @@ static uintptr_t accessor(uintptr_t pc,uintptr_t rcx,uintptr_t lo,uintptr_t hi){
 struct Sample{std::vector<Record> records;std::string path,chapter;uintptr_t root=0,level=0,player=0;bool operator==(const Sample& b)const{return records==b.records&&path==b.path&&root==b.root&&level==b.level&&player==b.player;}};
 static bool str(uintptr_t p,std::string& s,unsigned max){uint16_t n=0;if(!ptr(p)||!get(p+12,n)||n>max)return false;s.resize(n);if(n&&!read(p+20,s.data(),n))return false;while(!s.empty()&&s.back()==0)s.pop_back();return true;}
 static bool sample(uintptr_t base,Sample& s){
- s.root=pointer(base+0xFBD820);if(!ptr(s.root))return false;s.level=pointer(s.root+0x130);if(!str(s.level,s.path,256)||s.path.empty())return false;
+ DIAG_FIRST("Tracker sample: root read begin");
+ s.root=pointer(base+0xFBD820);if(!ptr(s.root))return false;DIAG_FIRST("Tracker sample: root pointer accepted");s.level=pointer(s.root+0x130);if(!str(s.level,s.path,256)||s.path.empty())return false;
  for(char& c:s.path){if(c=='\\')c='/';if(c>='A'&&c<='Z')c+=32;}
- for(auto& m:maps)if(s.path==m.first)s.chapter=m.second;if(s.chapter.empty())return false;
- auto mgr=pointer(s.root+0x38),vt=pointer(mgr),getter=pointer(vt+0x6e0);s.player=accessor(getter,mgr,base+textRva,base+textRva+textSize);if(!ptr(s.player))return false;
+ for(auto& m:maps)if(s.path==m.first)s.chapter=m.second;if(s.chapter.empty())return false;DIAG_FIRST("Tracker sample: recognized campaign layout");
+ auto mgr=pointer(s.root+0x38),vt=pointer(mgr),getter=pointer(vt+0x6e0);s.player=accessor(getter,mgr,base+textRva,base+textRva+textSize);if(!ptr(s.player))return false;DIAG_FIRST("Tracker sample: player accessor accepted");
  std::array<unsigned char,12> h{},h2{};if(!read(s.player+0x1818,h.data(),h.size()))return false;uintptr_t data;uint16_t cap,count;memcpy(&data,h.data(),8);memcpy(&cap,h.data()+8,2);memcpy(&count,h.data()+10,2);if(count>cap||cap>4096||((cap||count)&&!ptr(data)))return false;
+ DIAG_FIRST("Tracker sample: ledger header accepted");
  std::vector<unsigned char> raw(count*16),again(raw.size());if(count&&!read(data,raw.data(),raw.size()))return false;
  for(unsigned i=0;i<count;++i){int32_t points;uintptr_t p;memcpy(&points,raw.data()+16*i,4);memcpy(&p,raw.data()+16*i+8,8);std::string comment;if(points>100000||points< -100000||(p&&!str(p,comment,4096)))return false;s.records.emplace_back(points,std::move(comment));}
+ DIAG_FIRST("Tracker sample: ledger entry reading returned");
  if(!read(s.player+0x1818,h2.data(),h2.size())||h!=h2||(count&&(!read(data,again.data(),again.size())||raw!=again)))return false;
  std::string path;if(!str(s.level,path,256))return false;for(char& c:path){if(c=='\\')c='/';if(c>='A'&&c<='Z')c+=32;}
  return path==s.path&&pointer(base+0xFBD820)==s.root&&pointer(s.root+0x130)==s.level&&pointer(s.root+0x38)==mgr&&pointer(mgr)==vt&&pointer(vt+0x6e0)==getter&&accessor(getter,mgr,base+textRva,base+textRva+textSize)==s.player;
@@ -51,9 +55,10 @@ static bool sample(uintptr_t base,Sample& s){
 void tracker_run(){try{
  TrackerView v;auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));bool gate=false;std::optional<Sample> pending,last;
  for(;;){if(!gate)gate=game_identity::live_reference_available();
- Sample s;if(!gate||!sample(base,s)){pending.reset();last.reset();v=TrackerView{};v.status=gate?"Waiting for stable campaign data":"Waiting for level code";publish(v);}
- else if(!pending||!(*pending==s)){pending=s;if(!last||last->path!=s.path||last->player!=s.player||last->root!=s.root||last->level!=s.level){last.reset();v=TrackerView{};v.status="Confirming campaign data";publish(v);}}
+ if(gate){DIAG_FIRST("Tracker worker: live reference ready");}
+ Sample s;if(!gate||!sample(base,s)){DIAG_FIRST("Tracker worker: waiting for valid campaign data (normal in menus)");pending.reset();last.reset();v=TrackerView{};v.status=gate?"Waiting for stable campaign data":"Waiting for level code";publish(v);}
+ else if(!pending||!(*pending==s)){DIAG_FIRST("Tracker worker: first complete sample accepted; awaiting stability");pending=s;if(!last||last->path!=s.path||last->player!=s.player||last->root!=s.root||last->level!=s.level){last.reset();v=TrackerView{};v.status="Confirming campaign data";publish(v);}}
  else {if(!last||!(*last==s)){TrackerView next;next.valid=true;next.records=s.records;next.status="Live";next.chapter=s.chapter;next.count=static_cast<int>(s.records.size());for(auto& r:s.records){next.total+=r.first;if(r.first>0)next.positive+=r.first;else next.negative-=r.first;}
- if(last){auto delta=diff(last->records,s.records);if(!delta.removed.empty())next.change="Save / event list changed";else if(!delta.added.empty()){int sum=0;for(auto& r:delta.added)sum+=r.first;next.change="New events: "+std::to_string(delta.added.size())+" | net "+std::to_string(sum);}}v=next;last=s;publish(v);}}
+ if(last){auto delta=diff(last->records,s.records);if(!delta.removed.empty())next.change="Save / event list changed";else if(!delta.added.empty()){int sum=0;for(auto& r:delta.added)sum+=r.first;next.change="New events: "+std::to_string(delta.added.size())+" | net "+std::to_string(sum);}}v=next;last=s;publish(v);DIAG_FIRST("Tracker worker: stable data published (no values logged)");}}
  Sleep(500);}
- }catch(...){TrackerView v;v.status="Tracker worker stopped (exception)";publish(v);}}
+ }catch(...){DIAG("Tracker worker: C++ exception caught");TrackerView v;v.status="Tracker worker stopped (exception)";publish(v);}}

@@ -1,0 +1,110 @@
+name: Ingame EN crash diagnostic v1.1.4 test 1
+
+on:
+  push:
+    branches: ['test/ingame-crash-diagnostic-en-v1.1.4-test1']
+    paths:
+      - 'ingame/**'
+      - '.github/workflows/build-ingame-crash-diagnostic-en-test1.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metro-ingame-crash-diagnostic-test1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-ingame:
+    outputs:
+      zip_id: ${{ steps.zip.outputs.artifact-id }}
+      zip_digest: ${{ steps.zip.outputs.artifact-digest }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13.12'
+          architecture: x64
+      - name: Verify translation and catalog parity
+        run: python ingame/verify_localization.py
+      - name: Configure native x64 DLL
+        run: cmake -S ingame -B ingame/build-en -A x64 -DMETRO_HUD_ENGLISH=ON -DMETRO_CRASH_DIAGNOSTIC=ON
+      - name: Build native DLL and tests
+        run: cmake --build ingame/build-en --config Release --parallel 4
+      - name: Run C++ regression tests
+        run: ctest --test-dir ingame/build-en -C Release --output-on-failure --verbose
+      - name: Package native in-game HUD
+        run: python ingame/package_release.py --language EN
+      - name: Configure clean second build
+        run: cmake -S ingame -B ingame/repeat -A x64 -DMETRO_HUD_ENGLISH=ON -DMETRO_CRASH_DIAGNOSTIC=ON
+      - name: Rebuild DLL independently in the second directory
+        run: cmake --build ingame/repeat --config Release --target dinput8 --parallel 4
+      - name: Verify hardening, dependency revisions, equal DLLs and package
+        run: python ingame/verify_m02.py EN
+      - name: Make and verify two-file test ZIP
+        run: python ingame/package_crash_diagnostic.py --language EN
+      - name: Test actual packaged INI with production parser
+        shell: pwsh
+        run: |
+          & "ingame/build-en/Release/hotkey_tests.exe" "ingame/dist/crash-diagnostic-EN/MetroMoralTracker.ini" --packaged
+          if ($LASTEXITCODE -ne 0) { throw "Packaged INI parser test failed" }
+      - name: Record native source revision and build settings
+        shell: pwsh
+        run: |
+          @(
+            "Crash diagnostic EN test 1; base Universal Test 1 (a0cb718fe4fead0c2b9c0201735c808efe79127e)"
+            "Source commit: $env:GITHUB_SHA"
+            "Workflow run: $env:GITHUB_RUN_ID"
+            "$(cmake --version | Select-Object -First 1)"
+            (Get-Content ingame/build-en/CMakeCache.txt | Where-Object { $_ -match '^CMAKE_GENERATOR(:|_PLATFORM:)' })
+            "MinHook v1.3.4; Dear ImGui v1.91.9b; MSVC x64 Release"
+            "No disk EXE hash, storefront, PE-header or version verification; existing name and live-reference guards remain."
+            "Explicit diagnostic logging; actual gameplay testing pending."
+          ) | Set-Content -Encoding utf8 ingame/dist/BUILD_INFO_CRASH_DIAGNOSTIC_EN.txt
+      - name: Upload exact two-file ZIP
+        id: zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ingame/dist/Metro_Moral_Tracker_Ingame_Crash_Diagnostic_EN_Test1.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check uploaded ZIP digest
+        shell: pwsh
+        env:
+          ARTIFACT_DIGEST: ${{ steps.zip.outputs.artifact-digest }}
+        run: |
+          $actual = (Get-FileHash ingame/dist/Metro_Moral_Tracker_Ingame_Crash_Diagnostic_EN_Test1.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -cne ($env:ARTIFACT_DIGEST -replace '^sha256:', '').ToLowerInvariant()) { throw "Artifact hash mismatch" }
+          Write-Host "Verified uploaded exact ZIP SHA-256: $actual"
+      - name: Upload verification records separately
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Metro-Last-Light-Crash-Diagnostic-EN-Test1-Verification
+          path: |
+            ingame/dist/SHA256-CRASH-DIAGNOSTIC-EN.txt
+            ingame/dist/SECURITY-EN.txt
+            ingame/dist/BUILD_INFO_CRASH_DIAGNOSTIC_EN.txt
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: build-ingame
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Create separate diagnostic prerelease from verified ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.build-ingame.outputs.zip_id }}
+          ARTIFACT_DIGEST: ${{ needs.build-ingame.outputs.zip_digest }}
+        run: python3 ingame/publish_crash_diagnostic.py
