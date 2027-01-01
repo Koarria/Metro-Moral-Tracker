@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <cstdio>
 #include <cwchar>
+#include <iterator>
 #include <cstring>
 #include "diagnostic.h"
 
@@ -45,7 +46,7 @@ bool append_filename(wchar_t* path,size_t size,DWORD prefix) noexcept {
         if(prefix+1>=size)return false;
         path[prefix++]=L'\\';
     }
-    if(prefix+_countof(filename)>size)return false;
+    if(prefix+std::size(filename)>size)return false;
     std::memcpy(path+prefix,filename,sizeof(filename));
     return true;
 }
@@ -60,8 +61,8 @@ bool same_directory(const wchar_t* a,const wchar_t* b) noexcept {
 const char* module_category(HMODULE h,const wchar_t* own,const wchar_t* system) noexcept {
     if(!h)return "NOT OBSERVED";
     wchar_t path[32768]{};
-    DWORD n=GetModuleFileNameW(h,path,_countof(path));
-    if(!n||n>=_countof(path))return "LOADED (location unknown)";
+    DWORD n=GetModuleFileNameW(h,path,std::size(path));
+    if(!n||n>=std::size(path))return "LOADED (location unknown)";
     if(same_directory(path,own))return "LOADED (game directory)";
     if(same_directory(path,system))return "LOADED (system)";
     return "LOADED (other)";
@@ -73,17 +74,17 @@ void start(void* module) noexcept {
     if(attempted)return;
     attempted=true;
     wchar_t path[32768]{};
-    DWORD n=GetModuleFileNameW(static_cast<HMODULE>(module),path,_countof(path));
+    DWORD n=GetModuleFileNameW(static_cast<HMODULE>(module),path,std::size(path));
     bool fallback=false;
-    if(n&&n<_countof(path)){
+    if(n&&n<std::size(path)){
         auto slash=std::wcsrchr(path,L'\\');
-        if(slash&&append_filename(path,_countof(path),static_cast<DWORD>(slash-path+1)))
+        if(slash&&append_filename(path,std::size(path),static_cast<DWORD>(slash-path+1)))
             file=open_report(path);
     }
     if(file==INVALID_HANDLE_VALUE){
         fallback=true;
-        n=GetTempPathW(_countof(path),path);
-        if(append_filename(path,_countof(path),n))file=open_report(path);
+        n=GetTempPathW(std::size(path),path);
+        if(append_filename(path,std::size(path),n))file=open_report(path);
     }
     if(file==INVALID_HANDLE_VALUE)return;
     startTime=GetTickCount64();
@@ -97,10 +98,10 @@ void result(const char* label,std::uint32_t code) noexcept { Guard g; log_locked
 void modules(void* module) noexcept {
     // A module name is an indicator only; duplicate basenames may exist.
     wchar_t own[32768]{},system[32768]{};
-    DWORD ownLen=GetModuleFileNameW(static_cast<HMODULE>(module),own,_countof(own));
-    UINT sysLen=GetSystemDirectoryW(system,_countof(system));
-    if(!ownLen||ownLen>=_countof(own))own[0]=0;
-    if(!sysLen||sysLen+3>=_countof(system))system[0]=0;
+    DWORD ownLen=GetModuleFileNameW(static_cast<HMODULE>(module),own,std::size(own));
+    UINT sysLen=GetSystemDirectoryW(system,std::size(system));
+    if(!ownLen||ownLen>=std::size(own))own[0]=0;
+    if(!sysLen||sysLen+3>=std::size(system))system[0]=0;
     else { if(system[sysLen-1]!=L'\\')system[sysLen++]=L'\\'; system[sysLen++]=L'_';system[sysLen]=0; }
     struct Module{const wchar_t* name;const char* label;};
     constexpr Module list[]={

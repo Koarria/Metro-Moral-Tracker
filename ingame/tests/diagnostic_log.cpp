@@ -3,6 +3,7 @@
 #include "diagnostic.h"
 #include <cassert>
 #include <cwchar>
+#include <iterator>
 #include <iostream>
 #include <string>
 #include <thread>
@@ -10,8 +11,8 @@
 
 static std::wstring exe_path(){
     wchar_t exe[32768]{};
-    const DWORD n=GetModuleFileNameW(nullptr,exe,_countof(exe));
-    assert(n&&n<_countof(exe));
+    const DWORD n=GetModuleFileNameW(nullptr,exe,std::size(exe));
+    assert(n&&n<std::size(exe));
     return std::wstring(exe,n);
 }
 static std::wstring report_path(){
