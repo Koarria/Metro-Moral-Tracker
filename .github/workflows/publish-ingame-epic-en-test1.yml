@@ -1,0 +1,127 @@
+name: Publish Epic English test 1
+
+on:
+  push:
+    branches: ['release/ingame-epic-en-v1.1.4-test1']
+    paths: ['.github/workflows/publish-ingame-epic-en-test1.yml']
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-ingame-epic-en-v1.1.4-test1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Koarria/Metro-Moral-Tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Koarria/Metro-Moral-Tracker
+      TAG: ingame-epic-en-v1.1.4-test1
+      TITLE: Metro Moral Tracker Ingame 1.1.4 - Epic English Test 1
+      SOURCE: 8202909ce10f2077135d21c2245a68e6e4c49e23
+      ZIP: Metro_Moral_Tracker_Ingame_Epic_EN_Test1.zip
+      ZIP_SHA256: bcdb65c197fa42a5ad4ae9f7e4cff0afaf351c3ab0f4349fe2ead7bfda02c7f9
+      DLL_SHA256: 4ad69916765143c755c9233b692bd3ed638e18372c62b55cb3b3b5353c68e7a2
+      INI_SHA256: d2c4e7b2e987e17b67cee26bb123192f19d0f8130e6c7ffc8954f7a5ed1419c3
+    steps:
+      - name: Confirm new tag and release do not already exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          existing=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name == "ingame-epic-en-v1.1.4-test1") | .id')
+          test -z "$existing"
+          test -z "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[] | .ref')"
+          gh api "repos/$GH_REPO/releases/latest" --jq .tag_name > latest-before.txt
+      - name: Retrieve exact artifact and verify successful build and all hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/53148843354" --jq '[.head_sha, .conclusion] | @tsv' > run.tsv
+          test "$(cat run.tsv)" = "$(printf '%s\tsuccess' "$SOURCE")"
+          gh api "repos/$GH_REPO/actions/artifacts/18406175489" --jq '.digest' | grep -Fx "sha256:$ZIP_SHA256"
+          gh api "repos/$GH_REPO/actions/artifacts/18406175489/zip" > "$ZIP"
+          printf '%s  %s\n' "$ZIP_SHA256" "$ZIP" | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, os, zipfile
+          with zipfile.ZipFile(os.environ['ZIP']) as z:
+              assert sorted(z.namelist()) == ['MetroMoralTracker.ini', 'dinput8.dll']
+              assert z.testzip() is None
+              assert hashlib.sha256(z.read('dinput8.dll')).hexdigest() == os.environ['DLL_SHA256']
+              assert hashlib.sha256(z.read('MetroMoralTracker.ini')).hexdigest() == os.environ['INI_SHA256']
+          print('Exact verified English Epic candidate ZIP, DLL and INI.')
+          PY
+      - name: Create a separate draft with one two-file ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          **Experimental English in-game Moral Tracker for the Epic Games edition of Metro: Last Light Redux (Windows x64, main campaign, DirectX 11).**
+
+          Based on the existing in-game v1.1.4 release. The diagnostic v1.2.0 report confirms all seven live code signatures and the same chapter, player and moral-ledger layout as Steam. Only the executable SHA-256 authorization was changed in production C++ code. The HUD, moral logic and rendering code are unchanged.
+
+          Accepted Epic `metro.exe` SHA-256:
+          `506e96bef28d0f8f64e682ae0a7d64d8c7164e367154fc5ad4c8cc02871b8cf7`
+
+          This test build is Epic-only. Steam, GOG, other Epic executables and the original non-Redux game are not supported by this test package. The existing Steam builds are unchanged.
+
+          ### Installation and test
+          1. Close the game.
+          2. Download and extract `Metro_Moral_Tracker_Ingame_Epic_EN_Test1.zip`.
+          3. Copy `dinput8.dll` and `MetroMoralTracker.ini` into the game installation folder, next to `metro.exe`. Do not overwrite another mod's DLL. Keep your existing personalized tracker INI if applicable.
+          4. Launch the game through Epic Games and load a main campaign checkpoint.
+          5. Check that the HUD appears, F9 toggles hints, F10 toggles the HUD, and moral points update as you earn them. Please report whether these work.
+
+          Close the game before uninstalling. Remove only the two tracker-installed files or restore your previous backed-up tracker files.
+
+          ### Validation
+          - All ten automated Windows tests passed, including the authorization, DirectInput forwarding and DX11 renderer tests.
+          - Verified all 150 English event hints and five chapter notes with no foreign catalog strings.
+          - Verified identical DLL bytes from two independent Release build directories with pinned dependency commits, CFG, ASLR, NX and security cookie.
+          - The ZIP contains exactly the DLL and INI. Full third-party license notices accompany the DLL as INI comments; settings were tested with the production parser.
+          - Actual Epic gameplay and overlay rendering have not yet been tested. The DLL is unsigned. Do not disable your security protections.
+
+          [Source commit](https://github.com/Koarria/Metro-Moral-Tracker/commit/8202909ce10f2077135d21c2245a68e6e4c49e23) · [Successful build and automated tests](https://github.com/Koarria/Metro-Moral-Tracker/actions/runs/53148843354)
+
+          ZIP SHA-256: `bcdb65c197fa42a5ad4ae9f7e4cff0afaf351c3ab0f4349fe2ead7bfda02c7f9`
+
+          DLL SHA-256: `4ad69916765143c755c9233b692bd3ed638e18372c62b55cb3b3b5353c68e7a2`
+
+          This separate pre-release does not replace any existing Moral Tracker or diagnostic release.
+          NOTES
+          gh release create "$TAG" "$ZIP" --target "$SOURCE" --title "$TITLE" --notes-file notes.md --draft --prerelease --latest=false
+      - name: Verify the new draft by ID and publish only it
+        shell: bash
+        run: |
+          set -euo pipefail
+          id=""
+          for attempt in $(seq 1 20); do
+            id=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name == "ingame-epic-en-v1.1.4-test1" and .draft == true) | .id')
+            if [[ "$id" =~ ^[0-9]+$ ]]; then break; fi
+            sleep 3
+          done
+          [[ "$id" =~ ^[0-9]+$ ]]
+          for attempt in $(seq 1 10); do
+            gh api "repos/$GH_REPO/releases/$id" > draft.json
+            if jq -e --arg sha "sha256:$ZIP_SHA256" '.assets | length == 1 and .[0].digest == $sha and .[0].state == "uploaded"' draft.json >/dev/null; then break; fi
+            sleep 3
+          done
+          python3 - <<'PY'
+          import json, os
+          r=json.load(open('draft.json'))
+          assert r['tag_name']==os.environ['TAG'] and r['name']==os.environ['TITLE']
+          assert r['draft'] and r['prerelease'] and r['target_commitish']==os.environ['SOURCE']
+          assert len(r['assets'])==1
+          a=r['assets'][0]
+          assert a['name']==os.environ['ZIP'] and a['state']=='uploaded' and a['size']==os.stat(os.environ['ZIP']).st_size
+          assert a['digest']=='sha256:'+os.environ['ZIP_SHA256']
+          print('Draft asset digest matches exact tested ZIP.')
+          PY
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true -f make_latest=false --jq '{id,tag_name,draft,prerelease,html_url,assets:[.assets[]|{name,size,digest,browser_download_url}]}'
+          gh api "repos/$GH_REPO/releases/$id" --jq '.draft == false and .prerelease == true' | grep -Fx true
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$(cat latest-before.txt)"
+          echo "Latest regular release unchanged."
