@@ -1,0 +1,126 @@
+name: Publish standalone compatibility diagnostic v1.2.0
+
+on:
+  push:
+    branches: ['release/diagnostic-v1.2.0']
+    paths: ['.github/workflows/publish-diagnostic-v1.2.0.yml']
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-diagnostic-v1.2.0
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Koarria/Metro-Moral-Tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Koarria/Metro-Moral-Tracker
+      TAG: diagnostic-v1.2.0
+      SOURCE: 97b3f75ad8b68ccb1bd7018d6147fd6b600c31e1
+      ZIP: MetroLL_Compatibility_Diagnostic_v1.2.0.zip
+      ZIP_SHA256: 3c03091866fcb54b79cf259088d539c89d96cf0c67d53125e857516dc52cb4d4
+      EXE_SHA256: 6c2bf04c56db3338bb85ac12635efd584a7f64b266e38526a5e031c76d586631
+      TITLE: Metro Last Light Redux - Compatibility Diagnostic v1.2.0
+    steps:
+      - name: Check that the release and tag do not exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          existing=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name == "diagnostic-v1.2.0") | .id')
+          test -z "$existing"
+          matches=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[] | .ref')
+          test -z "$matches"
+          gh api "repos/$GH_REPO/releases/latest" --jq .tag_name > latest-before.txt
+      - name: Retrieve and verify exact Steam-tested ZIP and EXE
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/53137055637" --jq '[.head_sha, .conclusion] | @tsv' > run.tsv
+          test "$(cat run.tsv)" = "$(printf '%s\tsuccess' "$SOURCE")"
+          gh api "repos/$GH_REPO/actions/artifacts/18401046334" --jq '.digest' | grep -Fx "sha256:$ZIP_SHA256"
+          gh api "repos/$GH_REPO/actions/artifacts/18401046334/zip" > "$ZIP"
+          printf '%s  %s\n' "$ZIP_SHA256" "$ZIP" | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, os, zipfile
+          with zipfile.ZipFile(os.environ['ZIP']) as z:
+              assert sorted(z.namelist()) == ['MetroLL_Compatibility_Diagnostic.exe', 'README.txt']
+              assert z.testzip() is None
+              assert hashlib.sha256(z.read('MetroLL_Compatibility_Diagnostic.exe')).hexdigest() == os.environ['EXE_SHA256']
+          print('Exact Steam-tested diagnostic ZIP and EXE verified.')
+          PY
+      - name: Create separate draft and upload verified ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          Standalone compatibility diagnostic for **Metro: Last Light Redux** for investigating the Epic Games, GOG and other editions. This tool collects compatibility information; it is not the in-game overlay, a mod installer, or the game.
+
+          ### How to use
+          1. Download and extract `MetroLL_Compatibility_Diagnostic_v1.2.0.zip`.
+          2. Start Metro: Last Light Redux and load a campaign checkpoint, preferably one where you have already earned moral points (not the main menu).
+          3. Leave the game running, switch to your desktop (Alt+Tab), run `MetroLL_Compatibility_Diagnostic.exe` and click OK.
+          4. Wait for the analysis to finish. Save the generated text report, open it, press Ctrl+A and Ctrl+C, and paste the full contents into your Nexus Mods comment.
+
+          No administrator rights, additional software or manual EXE selection are required. The diagnostic only requests query/read access. It does not modify the game, inject a DLL or automatically upload anything. The text report does not include game executable bytes, actual event identifiers, chapter names, scores, records, account information or installation paths.
+
+          ### Changes from v1.1.0
+          - Adds relaxed code-reference discovery and bounded searches for shifted root, chapter, manager, getter and moral-ledger offsets.
+          - Tests alternative string layouts, record formats, capacity/count fields and direct player-pointer paths.
+          - Checks moral-event identifiers against known catalog entries and validates candidates with three matching samples.
+          - Reports loaded graphics/platform libraries and the availability of relevant API exports.
+          - Explicitly reports search bounds and possible ambiguity. Graphics hooks and rendering are not tested.
+
+          ### Validation
+          Windows x64 build and all five automated tests passed. The maintainer verified this exact build with Steam: 7/7 exact runtime signatures, independently rediscovered reference offsets, known catalog match, three stable samples, and the expected graphics APIs observed.
+
+          Epic Games/GOG compatibility is not yet established. A nonempty ledger and stable samples help determine whether the existing overlay can be adapted; they do not guarantee compatibility.
+
+          Source commit: [97b3f75](https://github.com/Koarria/Metro-Moral-Tracker/commit/97b3f75ad8b68ccb1bd7018d6147fd6b600c31e1).
+          [Successful Windows build](https://github.com/Koarria/Metro-Moral-Tracker/actions/runs/53137055637).
+
+          ZIP SHA-256: `3c03091866fcb54b79cf259088d539c89d96cf0c67d53125e857516dc52cb4d4`
+
+          This standalone pre-release does not replace any existing Moral Tracker or diagnostic release.
+          NOTES
+          gh release create "$TAG" "$ZIP" --target "$SOURCE" --title "$TITLE" --notes-file notes.md --draft --prerelease --latest=false
+      - name: Resolve new draft ID, verify asset and publish only that draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Newly created drafts and assets may take a few seconds to appear in the releases list.
+          id=""
+          for attempt in $(seq 1 20); do
+            id=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name == "diagnostic-v1.2.0" and .draft == true) | .id')
+            if [[ "$id" =~ ^[0-9]+$ ]]; then break; fi
+            sleep 3
+          done
+          [[ "$id" =~ ^[0-9]+$ ]]
+          for attempt in $(seq 1 10); do
+            gh api "repos/$GH_REPO/releases/$id" > draft.json
+            if jq -e --arg sha "sha256:$ZIP_SHA256" '.assets | length == 1 and .[0].digest == $sha and .[0].state == "uploaded"' draft.json >/dev/null; then break; fi
+            sleep 3
+          done
+          python3 - <<'PY'
+          import json, os
+          r=json.load(open('draft.json'))
+          assert r['tag_name']==os.environ['TAG']
+          assert r['name']==os.environ['TITLE']
+          assert r['draft'] and r['prerelease']
+          assert r['target_commitish']==os.environ['SOURCE']
+          assert len(r['assets'])==1
+          a=r['assets'][0]
+          assert a['name']==os.environ['ZIP']
+          assert a['state']=='uploaded' and a['size']==os.stat(os.environ['ZIP']).st_size
+          assert a['digest']=='sha256:'+os.environ['ZIP_SHA256']
+          print('Draft asset digest matches exact Steam-tested ZIP.')
+          PY
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true -f make_latest=false --jq '{id,tag_name,draft,prerelease,html_url,assets:[.assets[]|{name,size,digest,browser_download_url}]}'
+          gh api "repos/$GH_REPO/releases/$id" --jq '.draft == false and .prerelease == true' | grep -Fx true
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$(cat latest-before.txt)"
+          echo "Latest regular release unchanged."
