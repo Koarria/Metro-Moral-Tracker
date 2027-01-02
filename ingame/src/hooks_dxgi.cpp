@@ -412,6 +412,7 @@ void probe_dxgi_hooks() noexcept {
     DIAG("DX11 flip probe: release objects begin");
     s1.Reset(); f.Reset(); adapter.Reset(); dxgiDevice.Reset(); d.Reset();
     DIAG("DX11 flip probe: release objects returned");
+#ifndef METRO_NO_DX12_PROBE
     DIAG("DX12 probe: begin");
     if(SUCCEEDED(traced_hr("DX12 probe: D3D12CreateDevice begin","DX12 probe: D3D12CreateDevice returned (HRESULT)",[&]{return D3D12CreateDevice(nullptr,D3D_FEATURE_LEVEL_11_0,IID_PPV_ARGS(&d12));})) &&
        SUCCEEDED(traced_hr("DX12 probe: CreateCommandQueue begin","DX12 probe: CreateCommandQueue returned (HRESULT)",[&]{return d12->CreateCommandQueue(&qd,IID_PPV_ARGS(&q));})) &&
@@ -419,6 +420,7 @@ void probe_dxgi_hooks() noexcept {
        SUCCEEDED(traced_hr("DX12 probe: CreateSwapChainForHwnd begin","DX12 probe: CreateSwapChainForHwnd returned (HRESULT)",[&]{return f->CreateSwapChainForHwnd(q.Get(),w,&sd1,nullptr,nullptr,&s1);}))){
         DIAG("DX12 probe: chain hooks begin");hook_chain(s1.Get());DIAG("DX12 probe: chain hooks returned");
     }
+#endif
     DIAG("DX12 probe: release objects begin");
     s1.Reset(); q.Reset(); d12.Reset(); f.Reset();
     DIAG("DX12 probe: release objects returned");

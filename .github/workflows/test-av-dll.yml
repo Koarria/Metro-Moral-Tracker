@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ['vtable', 'no-tracker', 'no-overlay', 'minimal']
+        variant: ['system-fonts', 'no-dx12', 'no-render']
     name: ${{ matrix.variant }}
     runs-on: windows-2025
     timeout-minutes: 30
@@ -22,8 +22,8 @@ jobs:
           persist-credentials: false
       - run: cmake -S ingame -B build -A x64 -DMETRO_HUD_ENGLISH=ON -DMETRO_AV_VARIANT=${{ matrix.variant }}
       - run: cmake --build build --config Release --target dinput8 --parallel 4
-      # Playable variant only: run the full test suite, including real DX11 hooking.
-      - if: matrix.variant == 'vtable'
+      # Playable variants only: run the full test suite, including real DX11 hooking.
+      - if: matrix.variant != 'no-render'
         run: |
           cmake --build build --config Release --parallel 4
           ctest --test-dir build -C Release --output-on-failure
