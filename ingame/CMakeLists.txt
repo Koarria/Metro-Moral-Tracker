@@ -15,6 +15,13 @@ add_compile_options("$<$<CONFIG:Release>:/guard:cf>" "$<$<CONFIG:Release>:/GS>")
 add_link_options("$<$<CONFIG:Release>:/GUARD:CF>" "$<$<CONFIG:Release>:/DYNAMICBASE>"
   "$<$<CONFIG:Release>:/HIGHENTROPYVA>" "$<$<CONFIG:Release>:/NXCOMPAT>"
   "$<$<CONFIG:Release>:/INCREMENTAL:NO>")
+# Remove unused Dear ImGui features that antivirus heuristics dislike:
+# ShellExecute, clipboard access, IME and runtime loading of XInput.
+add_compile_definitions(
+  IMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS
+  IMGUI_DISABLE_WIN32_DEFAULT_CLIPBOARD_FUNCTIONS
+  IMGUI_DISABLE_WIN32_DEFAULT_IME_FUNCTIONS
+  IMGUI_IMPL_WIN32_DISABLE_GAMEPAD)
 include(FetchContent)
 FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git GIT_TAG c3fcafdc10146beb5919319d0683e44e3c30d537)
 FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG f5befd2d29e66809cd1110a152e375a7f1981f06)
@@ -23,12 +30,15 @@ add_library(dinput8 SHARED src/proxy.cpp src/input_forwarding_win.cpp src/proxy.
   ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
   ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
   ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp)
+# Version information (file properties) for the DLL.
+configure_file(src/version.rc.in "${CMAKE_CURRENT_BINARY_DIR}/version.rc" @ONLY)
+target_sources(dinput8 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/version.rc")
 target_include_directories(dinput8 PRIVATE ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_compile_features(dinput8 PRIVATE cxx_std_17)
 target_compile_definitions(dinput8 PRIVATE NOMINMAX)
 target_compile_options(dinput8 PRIVATE /W4 /EHsc /utf-8)
 target_link_libraries(dinput8 PRIVATE minhook d3d11 d3d12 dxgi user32 dxguid uuid)
-target_link_options(dinput8 PRIVATE "$<$<CONFIG:Release>:/Brepro>")
+target_link_options(dinput8 PRIVATE "$<$<CONFIG:Release>:/Brepro>" "$<$<CONFIG:Release>:/RELEASE>")
 if(METRO_SAFE_HOOK_STARTUP OR METRO_CRASH_DIAGNOSTIC)
   target_compile_definitions(dinput8 PRIVATE METRO_SAFE_HOOK_STARTUP=1)
 endif()
