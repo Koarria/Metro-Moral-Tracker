@@ -12,25 +12,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - language: DE
-            english: 'OFF'
-          - language: EN
-            english: 'ON'
-    name: Test DLL ${{ matrix.language }}
+        variant: ['vtable', 'no-tracker', 'no-overlay', 'minimal']
+    name: ${{ matrix.variant }}
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: cmake -S ingame -B build -A x64 -DMETRO_HUD_ENGLISH=${{ matrix.english }}
-      - run: cmake --build build --config Release --parallel 4
-      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: cmake -S ingame -B build -A x64 -DMETRO_HUD_ENGLISH=ON -DMETRO_AV_VARIANT=${{ matrix.variant }}
+      - run: cmake --build build --config Release --target dinput8 --parallel 4
+      # Playable variant only: run the full test suite, including real DX11 hooking.
+      - if: matrix.variant == 'vtable'
+        run: |
+          cmake --build build --config Release --parallel 4
+          ctest --test-dir build -C Release --output-on-failure
+      - name: Rename DLL
+        run: mkdir out; cp build/Release/dinput8.dll out/dinput8-${{ matrix.variant }}.dll
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: TEST-DLL-${{ matrix.language }}
-          path: |
-            build/Release/dinput8.dll
-            build/Release/MetroMoralTracker.ini
+          name: EN-${{ matrix.variant }}
+          path: out/
           if-no-files-found: error

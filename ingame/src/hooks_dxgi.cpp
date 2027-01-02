@@ -160,7 +160,12 @@ template<class Fn,std::size_t N=8> struct Hooks {
 };
 #define DETOURS(f) {&f<0>,&f<1>,&f<2>,&f<3>,&f<4>,&f<5>,&f<6>,&f<7>}
 template<class T> void* method(T* obj,unsigned index){
-    return obj?(*reinterpret_cast<void***>(obj))[index]:nullptr;
+    if(!obj)return nullptr;
+    void** slot=*reinterpret_cast<void***>(obj)+index;
+#ifdef METRO_VTABLE_HOOK
+    vtable_note_slot(slot);
+#endif
+    return *slot;
 }
 
 #ifndef METRO_SAFE_HOOK_STARTUP
