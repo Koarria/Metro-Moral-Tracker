@@ -1,6 +1,11 @@
-# Metro Moral Tracker – Ingame v1.1.5 (English / German)
+# Metro Moral Tracker – Ingame v1.1.6 (English / German)
 
 Standalone HUD for the main campaign of **Metro: Last Light Redux** (Windows x64, DirectX 11). No separate program or Steam browser required.
+
+## What's new in 1.1.6
+
+- Fewer antivirus false positives: the HUD uses Windows fonts (Segoe UI, Arial/Tahoma as fallback) instead of an embedded font.
+- Disabled unused UI library features and added version information.
 
 ## What's new in 1.1.5
 

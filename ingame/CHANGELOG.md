@@ -1,3 +1,11 @@
+# Metro Moral Tracker – Ingame 1.1.6
+
+- HUD uses Windows system fonts instead of embedded font data (fewer antivirus false positives).
+- Unused Dear ImGui features disabled; version resource and PE checksum added.
+
+- Das HUD nutzt Windows-Schriften statt eingebetteter Schriftdaten (weniger Antivirus-Fehlalarme).
+- Ungenutzte ImGui-Funktionen abgeschaltet; Versionsinfos und PE-Prüfsumme ergänzt.
+
 # Metro Moral Tracker – Ingame 1.1.4
 
 **In-game only / Nur Ingame-Mod (DE + EN).** Desktop and browser executables remain at [v1.5.3](https://github.com/Koarria/Metro-Moral-Tracker/releases/tag/v1.5.3).

@@ -1,0 +1,116 @@
+name: Ingame Universal DE and EN v1.1.6
+
+on:
+  push:
+    branches: ['release/ingame-v1.1.6']
+    paths:
+      - 'ingame/**'
+      - '.github/workflows/build-ingame-universal-v116.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metro-ingame-universal-v116-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: DE
+            directory: build
+            english: 'OFF'
+          - language: EN
+            directory: build-en
+            english: 'ON'
+    name: Build and verify ${{ matrix.language }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13.12'
+          architecture: x64
+      - name: Verify identical catalog mechanics and translation
+        run: python ingame/verify_localization.py
+      - name: Configure native x64 DLL without diagnostics
+        run: cmake -S ingame -B ingame/${{ matrix.directory }} -A x64 -DMETRO_HUD_ENGLISH=${{ matrix.english }} -DMETRO_SAFE_HOOK_STARTUP=ON -DMETRO_CRASH_DIAGNOSTIC=OFF
+      - name: Build native DLL and tests
+        run: cmake --build ingame/${{ matrix.directory }} --config Release --parallel 4
+      - name: Run C++ regression tests
+        run: ctest --test-dir ingame/${{ matrix.directory }} -C Release --output-on-failure --verbose
+      - name: Package native in-game HUD
+        run: python ingame/package_release.py --language ${{ matrix.language }}
+      - name: Configure clean second build
+        run: cmake -S ingame -B ingame/repeat -A x64 -DMETRO_HUD_ENGLISH=${{ matrix.english }} -DMETRO_SAFE_HOOK_STARTUP=ON -DMETRO_CRASH_DIAGNOSTIC=OFF
+      - name: Rebuild DLL independently in the second directory
+        run: cmake --build ingame/repeat --config Release --target dinput8 --parallel 4
+      - name: Verify hardening, dependency revisions, equal DLLs and package
+        run: python ingame/verify_m02.py ${{ matrix.language }}
+      - name: Verify absence of diagnosis code and package exact two-file release ZIP
+        run: python ingame/package_universal_v116.py --language ${{ matrix.language }}
+      - name: Test actual packaged INI with production parser
+        shell: pwsh
+        run: |
+          & "ingame/${{ matrix.directory }}/Release/hotkey_tests.exe" "ingame/dist/universal-release-${{ matrix.language }}/MetroMoralTracker.ini" --packaged
+          if ($LASTEXITCODE -ne 0) { throw "Packaged INI parser test failed" }
+      - name: Record source revision and build settings
+        shell: pwsh
+        run: |
+          @(
+            "Ingame v1.1.6 Universal ${{ matrix.language }}"
+            "Source commit: $env:GITHUB_SHA"
+            "Workflow run: $env:GITHUB_RUN_ID"
+            "$(cmake --version | Select-Object -First 1)"
+            (Get-Content ingame/${{ matrix.directory }}/CMakeCache.txt | Where-Object { $_ -match '^CMAKE_GENERATOR(:|_PLATFORM:)' })
+            "MinHook v1.3.4; Dear ImGui v1.91.9b; MSVC x64 Release"
+            "No disk EXE hash, storefront, PE-header or version verification; name and live-reference guards remain."
+            "Validated DirectInput recursion handling; safe graphics startup on; diagnostic code off."
+          ) | Set-Content -Encoding utf8 ingame/dist/BUILD_INFO_UNIVERSAL_RELEASE_${{ matrix.language }}.txt
+      - name: Upload exact two-file ZIP
+        id: zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: ingame/dist/Metro_Moral_Tracker_Ingame_Universal_v1.1.6_${{ matrix.language }}.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check uploaded ZIP digest
+        shell: pwsh
+        env:
+          ARTIFACT_DIGEST: ${{ steps.zip.outputs.artifact-digest }}
+        run: |
+          $actual = (Get-FileHash ingame/dist/Metro_Moral_Tracker_Ingame_Universal_v1.1.6_${{ matrix.language }}.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -cne ($env:ARTIFACT_DIGEST -replace '^sha256:', '').ToLowerInvariant()) { throw "Artifact hash mismatch" }
+          Write-Host "Verified uploaded exact ZIP SHA-256: $actual"
+      - name: Upload verification records separately
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Metro-Last-Light-Ingame-v1.1.6-${{ matrix.language }}-Verification
+          path: |
+            ingame/dist/SHA256-UNIVERSAL-RELEASE-${{ matrix.language }}.txt
+            ingame/dist/SECURITY-${{ matrix.language }}.txt
+            ingame/dist/BUILD_INFO_UNIVERSAL_RELEASE_${{ matrix.language }}.txt
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Create only the new v1.1.6 release from both verified ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ingame/publish_universal_v116.py

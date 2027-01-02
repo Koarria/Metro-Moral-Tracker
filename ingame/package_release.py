@@ -58,7 +58,6 @@ def pack(language="DE"):
         "dinput8.dll": dll,
         "MetroMoralTracker.ini": binary / "MetroMoralTracker.ini",
         "README.md": ROOT / ("README.en.md" if language == "EN" else "README.md"),
-        "licenses/Inter-OFL.txt": ROOT / "licenses" / "Inter-OFL.txt",
         "licenses/Dear-ImGui-LICENSE.txt": build / "_deps" / "imgui-src" / "LICENSE.txt",
         "licenses/MinHook-LICENSE.txt": build / "_deps" / "minhook-src" / "LICENSE.txt",
     }
