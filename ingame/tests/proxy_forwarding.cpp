@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <unknwn.h>
+#define DIRECTINPUT_VERSION 0x0800
+#include <dinput.h>
 #include <cassert>
 #include <cwchar>
 #include <iostream>
@@ -26,6 +27,11 @@ int wmain(int argc,wchar_t** argv){
     HRESULT expect=systemCreate(h,0x0800,unknown,&a,nullptr);
     HRESULT actual=proxyCreate(h,0x0800,unknown,&b,nullptr);
     assert(FAILED(expect)&&expect==actual&&a==nullptr&&b==nullptr);
+    // Also test valid real object creation through the actual packaged proxy.
+    IDirectInput8W* input=nullptr;
+    auto created=proxyCreate(h,0x0800,IID_IDirectInput8W,reinterpret_cast<void**>(&input),nullptr);
+    assert(SUCCEEDED(created)&&input);
+    input->Release();
     assert(FreeLibrary(proxy));
     assert(!GetModuleHandleW(argv[1]));
     FreeLibrary(system);

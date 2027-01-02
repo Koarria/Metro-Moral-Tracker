@@ -88,7 +88,7 @@ void start(void* module) noexcept {
     }
     if(file==INVALID_HANDLE_VALUE)return;
     startTime=GetTickCount64();
-    log_locked("Metro Moral Tracker Ingame 1.1.4 Crash Diagnostic EN Test 2",false,0);
+    log_locked("Metro Moral Tracker Ingame 1.1.4 Crash Diagnostic EN Test 3",false,0);
     log_locked(fallback?"Report location: temporary folder":"Report location: game directory",false,0);
     log_locked("Privacy: fixed checkpoint labels, status codes, relative milliseconds and thread IDs only.",false,0);
     log_locked("DirectInput export reached; DLL attach completed. No logging performed inside DllMain.",false,0);
@@ -108,6 +108,8 @@ void modules(void* module) noexcept {
         {L"dxgi.dll","dxgi.dll"},{L"d3d11.dll","d3d11.dll"},{L"d3d12.dll","d3d12.dll"},
         {L"winmm.dll","winmm.dll"},{L"xinput1_3.dll","xinput1_3.dll"},{L"light_bg.dll","light_bg.dll"},
         {L"eossdk-win64-shipping.dll","eossdk-win64-shipping.dll"},
+        {L"EOSOverlayRenderer-Win64-Shipping.dll","EOSOverlayRenderer-Win64-Shipping.dll"},
+        {L"EOSOVH-Win64-Shipping.dll","EOSOVH-Win64-Shipping.dll"},
         {L"steam_api64.dll","steam_api64.dll"},{L"galaxy64.dll","galaxy64.dll"},
         {L"gameoverlayrenderer64.dll","gameoverlayrenderer64.dll"}
     };

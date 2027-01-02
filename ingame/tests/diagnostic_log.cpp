@@ -73,7 +73,7 @@ int wmain(int argc,wchar_t** argv){
     for(auto& t:threads)t.join();
     diagnostic::modules(GetModuleHandleW(nullptr));
     const auto data=read_report();
-    assert(data.find("Metro Moral Tracker Ingame 1.1.4 Crash Diagnostic EN Test 2")!=std::string::npos);
+    assert(data.find("Metro Moral Tracker Ingame 1.1.4 Crash Diagnostic EN Test 3")!=std::string::npos);
     assert(data.find("Child:")==std::string::npos);
     assert(count(data,"Parent: checkpoint")==1);
     assert(data.find("Parent: simulated status | code=0x887A0005")!=std::string::npos);

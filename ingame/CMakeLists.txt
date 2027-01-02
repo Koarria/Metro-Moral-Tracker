@@ -18,7 +18,7 @@ include(FetchContent)
 FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git GIT_TAG c3fcafdc10146beb5919319d0683e44e3c30d537)
 FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG f5befd2d29e66809cd1110a152e375a7f1981f06)
 FetchContent_MakeAvailable(minhook imgui)
-add_library(dinput8 SHARED src/proxy.cpp src/proxy.def src/renderer.cpp src/hooks_dxgi.cpp src/game_identity_win.cpp src/tracker.cpp src/hud.cpp src/hud_fonts.cpp src/hotkeys_win.cpp
+add_library(dinput8 SHARED src/proxy.cpp src/input_forwarding_win.cpp src/proxy.def src/renderer.cpp src/hooks_dxgi.cpp src/game_identity_win.cpp src/tracker.cpp src/hud.cpp src/hud_fonts.cpp src/hotkeys_win.cpp
   ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
   ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
   ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp)
@@ -26,7 +26,7 @@ target_include_directories(dinput8 PRIVATE ${imgui_SOURCE_DIR} ${imgui_SOURCE_DI
 target_compile_features(dinput8 PRIVATE cxx_std_17)
 target_compile_definitions(dinput8 PRIVATE NOMINMAX)
 target_compile_options(dinput8 PRIVATE /W4 /EHsc /utf-8)
-target_link_libraries(dinput8 PRIVATE minhook d3d11 d3d12 dxgi user32)
+target_link_libraries(dinput8 PRIVATE minhook d3d11 d3d12 dxgi user32 dxguid uuid)
 target_link_options(dinput8 PRIVATE "$<$<CONFIG:Release>:/Brepro>")
 if(METRO_CRASH_DIAGNOSTIC)
   target_sources(dinput8 PRIVATE src/diagnostic_win.cpp)
@@ -117,8 +117,19 @@ target_compile_definitions(game_identity_wrong_reference_tests PRIVATE EXPECT_ME
 add_executable(proxy_forwarding_tests tests/proxy_forwarding.cpp)
 target_compile_features(proxy_forwarding_tests PRIVATE cxx_std_17)
 target_compile_options(proxy_forwarding_tests PRIVATE /utf-8 /UNDEBUG)
+target_link_libraries(proxy_forwarding_tests PRIVATE dxguid uuid)
 add_dependencies(proxy_forwarding_tests dinput8)
 add_test(NAME proxy_forwarding_tests COMMAND proxy_forwarding_tests "$<TARGET_FILE:dinput8>")
+
+# Verify the exact production dispatcher and system-class-factory fallback,
+# including real initialized ANSI/Unicode objects and controlled recursion.
+add_executable(input_forwarding_tests tests/input_forwarding.cpp src/input_forwarding_win.cpp)
+target_include_directories(input_forwarding_tests PRIVATE src)
+target_compile_features(input_forwarding_tests PRIVATE cxx_std_17)
+target_compile_options(input_forwarding_tests PRIVATE /utf-8 /UNDEBUG /EHsc)
+target_link_libraries(input_forwarding_tests PRIVATE dxguid uuid)
+add_test(NAME input_forwarding_tests COMMAND input_forwarding_tests)
+set_tests_properties(input_forwarding_tests PROPERTIES TIMEOUT 60)
 
 # Put the template next to the DLL for easy installation.
 add_custom_command(TARGET dinput8 POST_BUILD

@@ -3,18 +3,20 @@
 #include <unknwn.h>
 #include <cwchar>
 #include <mutex>
+#include <atomic>
 #include "tracker.h"
 #include "hotkeys_win.h"
 #include "game_identity.h"
 #include "renderer.h"
 #include "diagnostic.h"
+#include "input_forwarding.h"
 #ifdef METRO_SAFE_HOOK_STARTUP
 #include "startup_window.h"
 #endif
 
-using CreateFn = HRESULT (WINAPI*)(HINSTANCE,DWORD,REFIID,LPVOID*,LPUNKNOWN);
-static std::once_flag inputInit,runtimeInit;
-static CreateFn original=nullptr;
+static std::once_flag inputInit;
+static std::atomic<bool> runtimeScheduled{false};
+static input_forwarding::SystemInput systemInput;
 static HMODULE self=nullptr;
 
 static DWORD WINAPI tracker_thread(void*) { DIAG("Tracker worker entered"); tracker_run(); DIAG("Tracker worker returned"); return 0; }
@@ -27,7 +29,7 @@ static DWORD WINAPI runtime_thread(void*) {
 #ifdef METRO_SAFE_HOOK_STARTUP
     // The worker is launched only AFTER a successful original DirectInput
     // call. Require a stable visible own-process window as well as live code.
-    DIAG("Safe startup: original DirectInput succeeded; waiting for live reference and stable game window");
+    DIAG("Safe startup: outermost DirectInput succeeded; waiting for live reference and stable game window");
     constexpr ULONGLONG limit=300000;
     const auto start=GetTickCount64();
     startup_window::Stability stable;
@@ -63,7 +65,7 @@ static DWORD WINAPI runtime_thread(void*) {
         DIAG("Settings and renderer configuration: returned");
         DIAG("DXGI startup: begin");
         [[maybe_unused]] const bool hooks=start_dxgi_hooks();
-        DIAG(hooks?"DXGI startup: returned with hook or factory success":"DXGI startup: returned without hook or factory success");
+        DIAG(hooks?"DXGI startup: MinHook initialization succeeded":"DXGI startup: initialization failed");
 #ifdef METRO_SAFE_HOOK_STARTUP
         if(!hooks){DIAG("Safe startup: MinHook initialization failed; no probes or overlay");return 0;}
 #endif
@@ -88,19 +90,11 @@ static DWORD WINAPI runtime_thread(void*) {
     } catch(...) {DIAG("Runtime worker: C++ exception caught");}
     return 0;
 }
-static void initialize_input() {
-    wchar_t path[MAX_PATH]{};
-    DIAG("System DirectInput resolution: begin");
-    UINT len=GetSystemDirectoryW(path,MAX_PATH);
-    if(!len || len>=MAX_PATH-13){DIAG("System directory resolution: failed");return;}
-    wcscat_s(path,L"\\dinput8.dll");
-    DIAG("System dinput8 LoadLibrary: begin");
-    HMODULE system=LoadLibraryW(path);
-    if(!system){DIAG_CODE("System dinput8 LoadLibrary: failed",GetLastError());return;}
-    if(system==self){DIAG("System dinput8 resolved to proxy; rejected");return;}
-    DIAG("System dinput8 LoadLibrary: returned");
-    original=reinterpret_cast<CreateFn>(GetProcAddress(system,"DirectInput8Create"));
-    DIAG(original?"DirectInput8Create system export resolved":"DirectInput8Create system export missing");
+static void initialize_input(){
+#ifdef METRO_CRASH_DIAGNOSTIC
+    diagnostic::modules(self);
+#endif
+    systemInput.resolve(self);
 }
 static void initialize_runtime() {
     if(!game_identity::process_name_supported())return;
@@ -115,26 +109,31 @@ static void initialize_runtime() {
     }else {DIAG_CODE("Proxy pin failed",GetLastError());}
 }
 extern "C" HRESULT WINAPI DirectInput8Create(HINSTANCE h,DWORD v,REFIID iid,LPVOID* out,LPUNKNOWN outer) {
+    const bool outermost=input_forwarding::stage==input_forwarding::Stage::idle;
+    HRESULT hr=E_FAIL;
+    try{
+        hr=input_forwarding::dispatch(
+            [&]{
 #ifdef METRO_CRASH_DIAGNOSTIC
-    if(game_identity::process_name_supported())diagnostic::start(self);
+                if(game_identity::process_name_supported())diagnostic::start(self);
 #endif
-    DIAG_FIRST("DirectInput forwarding entry");
-    try{std::call_once(inputInit,initialize_input);}
-    catch(...){DIAG("DirectInput initialization: C++ exception");return E_FAIL;}
-    if(!original){DIAG("DirectInput forwarding unavailable");return HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND);}
-    // A mod startup failure must not prevent the original DirectInput call.
-#ifndef METRO_SAFE_HOOK_STARTUP
-    try{std::call_once(runtimeInit,initialize_runtime);}catch(...){DIAG("Runtime initialization: C++ exception caught");}
-#endif
-    DIAG_LIMIT("Original DirectInput8Create call: begin",4);
-    const auto hr=original(h,v,iid,out,outer);
-    DIAG_LIMIT_CODE("Original DirectInput8Create call: returned (HRESULT)",hr,4);
-#ifdef METRO_SAFE_HOOK_STARTUP
-    if(SUCCEEDED(hr)){
-        DIAG_FIRST("Original DirectInput8Create succeeded; runtime startup may now be scheduled");
-        try{std::call_once(runtimeInit,initialize_runtime);}catch(...){DIAG("Runtime initialization: C++ exception caught");}
-    }else{DIAG_FIRST("Original DirectInput8Create failed; runtime startup deferred");}
-#endif
+                DIAG_FIRST("DirectInput forwarding entry");
+                std::call_once(inputInit,initialize_input);
+                return systemInput.route();
+            },
+            [&]{systemInput.describe_request(v,iid,outer);return systemInput.original(h,v,iid,out,outer);},
+            [&]{return systemInput.alternate(h,v,iid,out,outer);});
+    }catch(...){DIAG_LIMIT("DirectInput forwarding: C++ exception caught",8);return E_FAIL;}
+    // Only the outermost call is allowed to start the runtime, after the
+    // full input call chain returns success. Nested calls never start hooks.
+    if(outermost&&SUCCEEDED(hr)&&out&&*out){
+        DIAG_FIRST("Outermost DirectInput call succeeded with a real object; runtime may start");
+        // Do not wait on a once_flag during runtime scheduling: a callback
+        // made by that path must still be able to forward input normally.
+        if(!runtimeScheduled.exchange(true,std::memory_order_acq_rel)){
+            try{initialize_runtime();}catch(...){DIAG("Runtime initialization: C++ exception caught");}
+        }
+    }else if(outermost){DIAG_LIMIT_CODE("Outermost DirectInput call did not produce an object; runtime deferred (HRESULT)",hr,8);}
     return hr;
 }
 BOOL WINAPI DllMain(HINSTANCE h,DWORD reason,LPVOID) {
