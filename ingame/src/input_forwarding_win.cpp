@@ -10,12 +10,9 @@ using Microsoft::WRL::ComPtr;
 
 namespace input_forwarding {
 namespace {
-bool owned_executable(FARPROC proc,HMODULE system,HMODULE proxy,const char* label) noexcept {
+bool owned_executable(FARPROC proc,HMODULE system,HMODULE proxy) noexcept {
     HMODULE owner=nullptr;
-    if(!proc){
-        DIAG(label);
-        return false;
-    }
+    if(!proc)return false;
     if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                           reinterpret_cast<LPCWSTR>(proc),&owner)){
         DIAG("DirectInput export owner: unknown; rejected");
@@ -74,31 +71,33 @@ void SystemInput::resolve(HMODULE proxy) noexcept {
     DIAG("System DirectInput module path verified (no path logged)");
     DIAG("Resolve DirectInput8Create export: begin");
     auto proc=GetProcAddress(sys,"DirectInput8Create");
-    if(owned_executable(proc,sys,proxy,"DirectInput8Create export missing")){
+    if(!proc){DIAG("DirectInput8Create export missing");}
+    if(owned_executable(proc,sys,proxy)){
         original=reinterpret_cast<CreateFn>(proc);
         DIAG("DirectInput8Create system export accepted");
     }
     DIAG("Resolve DllGetClassObject export: begin");
     proc=GetProcAddress(sys,"DllGetClassObject");
-    if(owned_executable(proc,sys,proxy,"DllGetClassObject export missing")){
+    if(!proc){DIAG("DllGetClassObject export missing");}
+    if(owned_executable(proc,sys,proxy)){
         factory=reinterpret_cast<ClassFn>(proc);
         DIAG("DllGetClassObject system export accepted");
     }
 }
-void SystemInput::describe_request(DWORD version,REFIID iid,LPUNKNOWN outer) const noexcept {
 #ifdef METRO_CRASH_DIAGNOSTIC
+void SystemInput::describe_request(DWORD version,REFIID iid,LPUNKNOWN outer) const noexcept {
     DIAG_LIMIT_CODE("DirectInput requested version",version,8);
     DIAG_LIMIT(IsEqualIID(iid,IID_IDirectInput8W)?"DirectInput requested interface: Unicode":
         IsEqualIID(iid,IID_IDirectInput8A)?"DirectInput requested interface: ANSI":
         "DirectInput requested interface: other",8);
     DIAG_LIMIT(outer?"DirectInput request aggregation: YES":"DirectInput request aggregation: NO",8);
-#else
-    (void)version;(void)iid;(void)outer;
-#endif
 }
+#endif
 HRESULT SystemInput::alternate(HINSTANCE h,DWORD version,REFIID iid,LPVOID* out,LPUNKNOWN outer) const {
     DIAG_LIMIT("DirectInput alternate: entered",8);
+#ifdef METRO_CRASH_DIAGNOSTIC
     describe_request(version,iid,outer);
+#endif
     if(!out)return E_POINTER;
     *out=nullptr;
     if(!factory)return HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND);

@@ -33,12 +33,18 @@ static DWORD WINAPI runtime_thread(void*) {
     constexpr ULONGLONG limit=300000;
     const auto start=GetTickCount64();
     startup_window::Stability stable;
+#ifdef METRO_CRASH_DIAGNOSTIC
     bool referenceSeen=false,windowSeen=false;
+#endif
     for(;;){
         const bool reference=game_identity::live_reference_available();
+#ifdef METRO_CRASH_DIAGNOSTIC
         if(reference&&!referenceSeen){referenceSeen=true;DIAG("Safe startup: live reference observed");}
+#endif
         const auto window=reference?startup_window::find():nullptr;
+#ifdef METRO_CRASH_DIAGNOSTIC
         if(window&&!windowSeen){windowSeen=true;DIAG("Safe startup: eligible game window observed");}
+#endif
         if(stable.observe(window,GetTickCount64()))break;
         if(GetTickCount64()-start>=limit){
             DIAG("Safe startup: readiness timeout; no hooks installed");
@@ -79,7 +85,7 @@ static DWORD WINAPI runtime_thread(void*) {
         HANDLE worker=CreateThread(nullptr,0,tracker_thread,nullptr,0,nullptr);
         if(worker){CloseHandle(worker);DIAG("Tracker worker creation: success");}
         else {DIAG_CODE("Tracker worker creation: failed",GetLastError());}
-#ifdef METRO_SAFE_HOOK_STARTUP
+#if defined(METRO_SAFE_HOOK_STARTUP) && defined(METRO_CRASH_DIAGNOSTIC)
         // Bounded summaries make a running game without a visible HUD useful
         // diagnostically as well. This does not read or modify game data.
         for(const auto delay:{5000u,10000u,15000u,30000u}){
@@ -121,7 +127,12 @@ extern "C" HRESULT WINAPI DirectInput8Create(HINSTANCE h,DWORD v,REFIID iid,LPVO
                 std::call_once(inputInit,initialize_input);
                 return systemInput.route();
             },
-            [&]{systemInput.describe_request(v,iid,outer);return systemInput.original(h,v,iid,out,outer);},
+            [&]{
+#ifdef METRO_CRASH_DIAGNOSTIC
+                systemInput.describe_request(v,iid,outer);
+#endif
+                return systemInput.original(h,v,iid,out,outer);
+            },
             [&]{return systemInput.alternate(h,v,iid,out,outer);});
     }catch(...){DIAG_LIMIT("DirectInput forwarding: C++ exception caught",8);return E_FAIL;}
     // Only the outermost call is allowed to start the runtime, after the

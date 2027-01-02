@@ -1,15 +1,45 @@
-# Metro Moral Tracker – Ingame 1.1.4 Crash Diagnostic EN Test 3
+# Metro Moral Tracker – Ingame v1.1.5 (English / German)
 
-Separate diagnostic candidate based on Crash Diagnostic EN Test 2 (5c08c4d48bf6d5ed8f1c4a44d2d3a9b85cedd4c4). On Epic, Test 2 recorded repeated same-thread DirectInput forwarding entries with no return. Graphics startup had not begun.
+Standalone HUD for the main campaign of **Metro: Last Light Redux** (Windows x64, DirectX 11). No separate program or Steam browser required.
 
-Test 3 validates the actual loaded system DLL path and validates its DirectInput8Create and DllGetClassObject entry points against executable image memory. The per-thread dispatcher handles reentry during resolution, normal forwarding, and alternate creation without recursively waiting on the resolver. Normal DirectInput forwarding is retained. A recursive normal call or unavailable normal export can use the verified in-process class factory to create an ordinary nonaggregated DirectInput8A/W object and initialize it with the original instance and version. If that path fails or reenters, return failure rather than fake success. Aggregated calls are supported through the normal API only. No changes to the game EXE, system DLLs, COM registry/apartment, or third-party hooks are attempted.
+## What's new in 1.1.5
 
-Reference: Microsoft's DirectInput8Create documentation describes equivalent COM creation and Initialize semantics (https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ee416756(v=vs.85)). Microsoft recommends CoGetClassObject for ordinary COM clients (https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-dllgetclassobject). The explicit in-process factory path is a narrowly scoped compatibility fallback, not a general COM recommendation. Tested against real Windows DirectInput interfaces by the regression suite.
+- Updated DirectInput forwarding: verify the Windows module and export locations, bound recursive calls, and attempt real alternate DirectInput8 object creation if needed.
+- Delayed startup after successful outermost DirectInput call and a stable visible game window. Present/Present1 hooks only; retains all three graphics discovery paths and batched activation.
+- No fixed executable hash, storefront, on-disk PE header or version check. The metro.exe basename guard and existing live-code, pointer, campaign, ledger and stability checks remain.
+- No diagnostic logger, status counters or diagnostic report in the compiled release DLL. Existing HUD features, moral data, hotkeys and configuration remain unchanged.
 
-Only the outermost successfully completed input call with an actual object may start the runtime. Test 2's delayed live-code/window readiness, DX11 legacy/flip and DX12 discovery probes, grouped Present/Present1 hook activation and HUD remain. All existing memory checks, moral data, hotkeys and English catalog remain unchanged. No fixed EXE hash.
+The underlying Crash Diagnostic Test 3 was successfully tested in-game on Steam and Epic. The Epic tester also reported success with their three other mods. The final logging-free binaries receive separate automated verification; GOG remains untested. No general guarantee of third-party mod compatibility.
 
-The bounded diagnostic checkpoints cover module/export identity, request version/interface/aggregation category, reentry, alternate object initialization and results, and the complete existing graphics/tracker path. No paths, executable bytes, absolute addresses, data values, save data, account information or crash dumps. No network transmission. The report is flushed and stored as MetroMoralTracker-Diagnostic.txt in the game folder (fallback %TEMP%); no Windows error report is requested.
+## Installation
 
-Test Steam first: replace the old tracker DLL, retain your INI, launch without other mods, test menu and main campaign HUD and input controls. For an Epic startup test subsequently, opening the game and exiting from the menu is enough; share only the TXT contents. The exact Test 3 build has not yet been tested in an installed game. The fallback can still fail, or another cause can remain. No guarantee of Epic or third-party mod compatibility.
+1. Close Metro.
+2. Download and extract **one** language ZIP.
+3. Copy dinput8.dll and MetroMoralTracker.ini next to metro.exe. Replace only a previous Moral Tracker DLL; keep your existing configured INI. Do not overwrite another mod's dinput8.dll.
+4. Start Metro and load a save.
 
-Build with -DMETRO_HUD_ENGLISH=ON -DMETRO_CRASH_DIAGNOSTIC=ON, Windows x64 Release. Test actual Windows input objects, real proxy forwarding, controlled recursive/failed/concurrent calls, all previous regression tests, reproducible clean builds and hardened PE verification before publication. Package only DLL and INI (license notices as comments). No previous releases are modified.
+To change language, close Metro and replace only the tracker DLL. To uninstall, close Metro and remove only the installed tracker DLL and INI. Never remove Windows system files.
+
+## Controls and settings
+
+- Live moral points, positive/negative events, chapter, threshold of 110 and remaining-point forecast.
+- F9: toggle chapter hints (hidden by default).
+- F10: toggle the HUD.
+- For small viewports with a long list, hold Ctrl + Up/Down to scroll.
+
+```ini
+[Hotkeys]
+ToggleHints=F9
+ToggleHUD=F10
+
+[HUD]
+Position=TopLeft
+```
+
+TopLeft or TopRight for both HUD views. One key per action: F1–F24, A–Z, 0–9, Insert, Delete, Home, End, PageUp, PageDown, Numpad0–Numpad9, Esc, Tab, Enter, Backspace, Space, arrow keys, Pause or numpad operators. Invalid or conflicting keys fall back to the existing defaults. Restart Metro after editing; select unused keys. The tracker does not block game input.
+
+## Compatibility and build
+
+Metro: Last Light Redux main campaign, Windows x64, DX11 HUD only. DX12 is discovery only. If the required live references are not found within five minutes, no overlay hooks are installed. Do not copy to other games. GOG is not verified. The moral catalog and optimistic forecast (not a guarantee) are unchanged; some event assignments are provisional. Earlier Facility/Revolution and render-surface fixes remain.
+
+MSVC x64 Release: METRO_SAFE_HOOK_STARTUP=ON, METRO_CRASH_DIAGNOSTIC=OFF, METRO_HUD_ENGLISH=ON for EN or OFF for DE. Both languages receive native DirectInput/DX11 tests, localization parity, two independently compiled DLLs, PE hardening and exact package validation. The verification checks that diagnostic code and fixed old EXE hashes are absent from the compiled DLL. Both ZIPs have only DLL and INI, with third-party notices appended as INI comments. Unsigned DLL; do not disable security protections.
